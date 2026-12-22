@@ -1,0 +1,103 @@
+<p align="center">
+  <img src="assets/icon.png" width="120" height="120" alt="Remind Me! icon" />
+</p>
+
+<h1 align="center">Remind Me!</h1>
+
+<p align="center">
+  Set alarms and encrypted locked notes for specific future dates (alarm, not a reminder!).
+</p>
+
+## Overview
+
+**Remind Me!** (`v2.2`, `com.ak.remindme`) is a native **Kotlin + Jetpack Compose** Android app with **Material 3** tonal palettes, Light / Dark grey / AMOLED surfaces, **Jetpack Glance** home-screen widgets, a post-quantum encrypted **`Remindme/`** sync, `.zip` backups, and end-to-end encrypted cloud sync.
+
+Copyright (C) 2026 **pantropic**. Fork of [RemindMe by VishnuSanal](https://github.com/VishnuSanal/RemindMe), originally licensed under the GNU General Public License v3.0.
+
+## Features
+
+- **Reminders & Exact Alarms**: Create, edit, delete (with Undo), and strike off reminders early so the alarm stays silent. Supports preset recurrence patterns (Daily, Weekly, Every 2 Weeks, Monthly, Yearly) and custom intervals, fired via `AlarmManager.setExactAndAllowWhileIdle` with a foreground ringing service, full-screen intent support, and reboot/timezone/time/update rescheduling.
+- **Persistent 30-Minute Heads-Up Alerts**: Upcoming alarms within 30 minutes show an ongoing notification and sticky in-app banner with live countdown, **Mark complete**, **Postpone**, and a **Snooze** menu.
+- **Customizable Snooze Timers**: Edit up to 4 snooze presets in Settings (defaults: 15 min, 30 min, 1 hour, 3 hours; range 1–1440 min).
+- **Full-Screen Notes Workspace**: Keep + Apple Notes style editor with folders (`All notes`, `Pinned`, `Checklists`, `Locked`, `Archive`, `Trash`), persisted Grid/List view toggle, custom labels, rich formatting, interactive checklists with progress bar and indentation, code blocks, numbered lists, PNG sketch pad (< 2 MB), `/` slash commands, and zero-leak `.md` Markdown export.
+- **Password-Locked Notes**: Lock individual notes with an 8-64 character password using **XChaCha20-Poly1305**, scrypt (N=32768) and **ML-KEM-768** key wrapping. Unlocked notes re-lock when the app leaves the screen. A forgotten password can be recovered with your exported recovery key.
+- **Two-Way Sync**: All data lives in one authenticated, encrypted file (`remindme-sync.enc.json`) in a folder you pick or on a cloud provider. Edits and deletions from every device are merged; concurrent note edits keep a conflict copy. To add a device, set a **sync password** (12+ characters) on the first one and type it on the second; the sync key is stored next to the data, locked with that password. Anyone who gets both the files and the password can read your data. On Google Drive each device writes its own encrypted copy and merges the others, so simultaneous syncs lose nothing.
+- **Encrypted On-Device Storage**: Reminders, notes, labels, settings and widget settings are stored with AES-256-GCM, using a key held by the Android Keystore.
+- **`.zip` Backup**: Every new archive is encrypted with a password. Unprotected archives made by earlier versions can still be restored, but anyone can read them. The embedded SHA-256 detects damage, not deliberate tampering.
+- **5 Customizable Glance Widgets**: **Today's Reminders**, **This Week's Reminders**, **Reminders & Notes**, **Next Alarm Timer** (`Xd Yh` beyond 24 hours; live `RemoteViews` `Chronometer` countdown under 24 hours), and **Pinned Note** — with 8 expressive shapes, 4 designs, 8 colors, 4 theme modes, live preview, and launcher pinning.
+- **Cloud Providers**: Nextcloud, Proton Drive, MEGA, Google Drive, Dropbox, OneDrive, custom WebDAV and local folder, with HTTPS required (`http://` only for loopback bridges). Google Drive has no conditional upload, so simultaneous syncs there are reconciled on the next run.
+- **Adaptive Layout & First-Run Choice**: Bottom `NavigationBar` on phones, `NavigationRail` on tablets/foldables, first-run tab/theme/Cloud Sync chooser, and an **About** screen (reachable from Settings) displaying source, upstream attribution, and the bundled verbatim AGPL-3.0 license.
+
+## Project Structure
+
+- `:core` — Pure Kotlin domain models, recurrence, alarm logic, Markdown export, zero-leak sanitizer, `XChaCha20-Poly1305` + `ML-KEM-768` crypto vault, PKZIP engine, encrypted backup archive, and cloud sync core (with JUnit tests and wire-format test vectors).
+- `:app` — Jetpack Compose UI, adaptive navigation, alarm service & receivers, Android Keystore + SAF vault storage, Glance widgets, OkHttp cloud sync client, and AppAuth PKCE OAuth manager.
+
+## Build & Test
+
+Requirements: **JDK 17** and Android SDK (`platforms/android-36`, `minSdk = 26`, `targetSdk = 36`).
+
+```bash
+cp local.properties.example local.properties   # set sdk.dir (and optional OAuth client IDs)
+./gradlew test assembleDebug lint
+```
+
+On Windows PowerShell (set `JAVA_HOME` to JDK 17 if your default Java is newer):
+
+```powershell
+.\gradlew.bat test assembleDebug lint
+```
+
+At build time, Gradle copies the verbatim [`LICENSE`](LICENSE) file into `res/raw/license_agpl3.txt` so **Settings → About Remind Me!** always displays the exact AGPL-3.0 text.
+
+All runtime dependencies are AGPL-3.0 compatible and listed in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+
+## Required Permissions
+
+- **`INTERNET`**: Cloud sync (HTTPS; plain HTTP only to `localhost` / `127.0.0.1`).
+- **`POST_NOTIFICATIONS`** (Android 13+): Ongoing 30-minute heads-up alerts and ringing alarm notifications.
+- **`USE_EXACT_ALARM`** (Android 13+) / **`SCHEDULE_EXACT_ALARM`** (Android 12): Exact alarm firing.
+- **`USE_FULL_SCREEN_INTENT`** (Android 14+): Full-screen ringing alarm screen (falls back to a high-priority heads-up notification when denied).
+- **`FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK`**: Keeps synthesized alarm audio and vibration alive while ringing.
+- **`RECEIVE_BOOT_COMPLETED`**: Reschedules alarms after reboot, timezone change, time change, or app update.
+- **`VIBRATE` / `WAKE_LOCK`**: Alarm vibration and screen wakeup.
+
+## Optional OAuth 2.0 PKCE Setup (Cloud Sync)
+
+Google Drive, Dropbox, and OneDrive support **both** pasted short-lived bearer tokens (always available) and full **PKCE OAuth 2.0** sign-in via AppAuth. Client IDs are never hardcoded or committed — add them to `local.properties` (gitignored). If a key is left blank, the sign-in button is hidden and only pasted-token entry is shown.
+
+Redirect URI for Dropbox and OneDrive: `com.ak.remindme:/oauth2redirect`. Google uses the reversed client ID, which the build derives from `oauth.google.clientId`; enable custom URI schemes for the Android client.
+
+1. **Google Drive** (`oauth.google.clientId`)
+   - In Google Cloud Console, enable the **Google Drive API**.
+   - Create an **OAuth client ID** of type **Android** with package name `com.ak.remindme` and your signing key SHA-1.
+   - Configure the OAuth consent screen with scope `https://www.googleapis.com/auth/drive.appdata`.
+   - Paste the client ID into `oauth.google.clientId=` in `local.properties`.
+2. **Dropbox** (`oauth.dropbox.clientId`)
+   - Create a scoped **App folder** or **Full Dropbox** app in the Dropbox App Console.
+   - Enable permissions `files.content.read` and `files.content.write`.
+   - Add redirect URI `com.ak.remindme:/oauth2redirect`.
+   - Paste the App key into `oauth.dropbox.clientId=` in `local.properties`.
+3. **Microsoft OneDrive** (`oauth.onedrive.clientId`)
+   - Register an app in Microsoft Entra ID (**Mobile and desktop applications**).
+   - Add redirect URI `com.ak.remindme:/oauth2redirect`.
+   - Add delegated Microsoft Graph permissions `Files.ReadWrite.AppFolder` and `offline_access`.
+   - Paste the Application (client) ID into `oauth.onedrive.clientId=` in `local.properties`.
+
+## Releases
+
+The release workflow needs the `ANDROID_KEYSTORE_*` and `ANDROID_KEY_*` secrets and fails without them.
+
+## License
+
+Modified by **pantropic**, December 2026: rewritten as a native Kotlin + Jetpack Compose Android app (`v2.2`) with Material 3 design, a full notes workspace, post-quantum encrypted note lock and vault, `.zip` backups, Glance widgets, and end-to-end encrypted cloud sync.
+
+New code in this fork is licensed under the **GNU Affero General Public License v3.0** (see [LICENSE](LICENSE)). Any code remaining from the original project stays under the GNU General Public License v3.0. The combined work is distributed under the terms of the GNU AGPL v3.0, as permitted by section 13 of the GNU GPL v3.0.
+
+If you use this software over a network, you are entitled to its complete source code at: https://github.com/pantropic/RemindMe
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+Upstream project: **RemindMe** by **VishnuSanal** — https://github.com/VishnuSanal/RemindMe (GPL-3.0)
+
+Contact: **pantropic** — https://github.com/pantropic

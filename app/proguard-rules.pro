@@ -1,0 +1,7 @@
+-keep class org.bouncycastle.pqc.** { *; }
+-keep class org.bouncycastle.crypto.** { *; }
+-keep class com.google.crypto.tink.** { *; }
+-keepattributes *Annotation*, Signature
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn com.google.code.findbugs.annotations.**

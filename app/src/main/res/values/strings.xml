@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Remind Me!</string>
+    <string name="widget_today_desc">Upcoming alarms due today with instant strike-off.</string>
+    <string name="widget_week_desc">Your next 7 days at a glance with early completion.</string>
+    <string name="widget_combined_desc">Upcoming alarms paired with pinned Keep-style notes.</string>
+    <string name="widget_timer_desc">Live countdown readout to your next scheduled alarm.</string>
+    <string name="widget_note_desc">Pin a selected note or checklist on your home screen.</string>
+</resources>
