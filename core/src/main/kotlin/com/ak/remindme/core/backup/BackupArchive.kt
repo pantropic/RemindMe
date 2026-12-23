@@ -296,8 +296,8 @@ object BackupArchive {
 
     fun validateBackupPassword(password: String, advancedMode: Boolean): String? =
         if (advancedMode) {
-            if (password.length < AppConstants.NOTE_PASSWORD_MIN_LENGTH) {
-                "Use at least ${AppConstants.NOTE_PASSWORD_MIN_LENGTH} characters."
+            if (password.length < 8) {
+                "Use at least 8 characters."
             } else {
                 null
             }

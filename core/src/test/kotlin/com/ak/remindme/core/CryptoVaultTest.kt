@@ -38,13 +38,13 @@ import java.nio.charset.StandardCharsets
 
 class CryptoVaultTest {
     @Test
-    fun `validateNotePassword enforces 8 to 64 chars with no complexity rules`() {
+    fun `validateNotePassword enforces 6 to 20 chars with no complexity rules`() {
         assertNotNull(CryptoVault.validateNotePassword(""))
-        assertNotNull(CryptoVault.validateNotePassword("1234567"))
-        assertNull(CryptoVault.validateNotePassword("12345678"))
+        assertNotNull(CryptoVault.validateNotePassword("12345"))
+        assertNull(CryptoVault.validateNotePassword("123456"))
         assertNull(CryptoVault.validateNotePassword("abcdefgh"))
-        assertNull(CryptoVault.validateNotePassword("a".repeat(64)))
-        assertNotNull(CryptoVault.validateNotePassword("a".repeat(65)))
+        assertNull(CryptoVault.validateNotePassword("a".repeat(20)))
+        assertNotNull(CryptoVault.validateNotePassword("a".repeat(21)))
     }
 
     @Test

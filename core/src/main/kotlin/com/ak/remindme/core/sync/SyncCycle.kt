@@ -19,6 +19,7 @@
 
 package com.ak.remindme.core.sync
 
+import com.ak.remindme.core.crypto.RecoveryKeyFiles
 import com.ak.remindme.core.crypto.PqcKeypair
 
 data class RemoteDoc(val content: String, val version: String?)
@@ -38,7 +39,13 @@ data class SyncResult(
     val generation: Long,
     val uploaded: Boolean,
     val warning: String?,
+    val lockedKey: String = "",
 )
+
+fun newestLockedKey(candidates: List<String>, fingerprint: String): String =
+    candidates.filter { RecoveryKeyFiles.fingerprintOf(it) == fingerprint }
+        .maxByOrNull { RecoveryKeyFiles.passwordSetAt(it) }
+        .orEmpty()
 
 private fun comparable(s: SyncSnapshot) = s.copy(
     reminders = s.reminders.map { it.copy(id = 0L) }.sortedBy { it.uid },
@@ -55,6 +62,7 @@ suspend fun runSyncCycle(
     lastGeneration: Long,
     lastSyncAt: Long,
     now: Long = System.currentTimeMillis(),
+    lockedKey: String = "",
 ): SyncResult {
     var current = local
     var written: SyncResult? = null
@@ -64,6 +72,8 @@ suspend fun runSyncCycle(
         val opened = docs.map { SyncCrypto.open(it.content, keypair) }
         val remote = opened.map { it.first }.reduceOrNull { a, b -> SyncMerge.merge(a, b) }
         val remoteGeneration = opened.maxOfOrNull { it.second.generation } ?: 0L
+        val remoteKey = newestLockedKey(opened.map { it.second.lockedKey }, keypair.fingerprint)
+        val key = newestLockedKey(listOf(lockedKey, remoteKey), keypair.fingerprint)
         if (lastSyncAt == 0L && written == null && remote?.settings != null) {
             current = current.copy(settings = current.settings?.copy(updatedAt = -1L))
         }
@@ -75,14 +85,14 @@ suspend fun runSyncCycle(
             written?.warning
         }
         val rolledBack = written == null && warning != null
-        val unchanged = remote != null && !rolledBack &&
+        val unchanged = remote != null && !rolledBack && key == remoteKey &&
             comparable(merged) == comparable(SyncMerge.merge(remote, remote))
-        if (unchanged) return SyncResult(merged, remoteGeneration, uploaded = written != null, warning = warning)
+        if (unchanged) return SyncResult(merged, remoteGeneration, uploaded = written != null, warning = warning, lockedKey = key)
 
         val generation = maxOf(remoteGeneration, lastGeneration) + 1L
-        val sealed = SyncCrypto.seal(merged, keypair, generation, now)
+        val sealed = SyncCrypto.seal(merged, keypair, generation, now, key)
         if (transport.write(SYNC_FILE_NAME, sealed, docs.singleOrNull()?.version)) {
-            val result = SyncResult(merged, generation, uploaded = true, warning = warning)
+            val result = SyncResult(merged, generation, uploaded = true, warning = warning, lockedKey = key)
             if (!transport.writesOwnCopy) return result
             written = result
             current = merged

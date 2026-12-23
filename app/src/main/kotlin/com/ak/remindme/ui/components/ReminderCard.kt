@@ -19,6 +19,7 @@
 
 package com.ak.remindme.ui.components
 
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -141,6 +142,22 @@ fun ReminderCard(
                 }
             }
 
+            val remaining = nextTrigger?.minus(now)
+            if (!isCompleted && remaining != null && remaining in 1..COUNTDOWN_WINDOW_MS) {
+                Surface(shape = RoundedCornerShape(16.dp), color = cs.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Rings in " + countdownText(remaining),
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace),
+                            color = cs.onPrimaryContainer,
+                        )
+                        LinearProgressIndicator(
+                            progress = { remaining.toFloat() / COUNTDOWN_WINDOW_MS },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
             HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -186,4 +203,11 @@ fun ReminderCard(
             }
         }
     }
+}
+
+private const val COUNTDOWN_WINDOW_MS = 24 * 60 * 60 * 1000L
+
+private fun countdownText(ms: Long): String {
+    val total = (ms + 999) / 1000
+    return "%02d:%02d:%02d".format(total / 3600, total % 3600 / 60, total % 60)
 }

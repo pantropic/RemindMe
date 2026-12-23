@@ -74,6 +74,7 @@ data class Reminder(
     val uid: String = "",
     val updatedAt: Long = 0L,
     val lastFiredAt: Long = 0L,
+    val persistent: Boolean = false,
 )
 
 @Serializable

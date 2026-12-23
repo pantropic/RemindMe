@@ -226,10 +226,6 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun changeSyncPassword() {
-        _state.update { it.copy(syncPrompt = SyncPrompt(create = true, target = SyncTarget.FOLDER)) }
-    }
-
     fun dismissSyncPrompt() {
         _state.update { it.copy(syncPrompt = null) }
     }
@@ -242,7 +238,7 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
                 if (prompt.create) {
                     SyncEngine.setPassword(context, password)
                     dismissSyncPrompt()
-                    showToast("Sync password saved. Use it to connect your other devices.")
+                    showToast("Password saved. Use it to connect your other devices.")
                 } else {
                     SyncEngine.join(context, prompt.target, password)
                     if (prompt.target == SyncTarget.FOLDER) {
@@ -287,8 +283,8 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
 
     fun updateSettings(next: AppSettingsSnapshot) = launchChange { settingsRepo.saveSnapshot(next) }
 
-    fun setThemeMode(mode: ThemeMode) = updateSettings(_state.value.settings.copy(themeMode = mode))
-    fun setDarkSurface(surface: DarkSurface) = updateSettings(_state.value.settings.copy(darkSurface = surface))
+    fun setAppearance(mode: ThemeMode, surface: DarkSurface) =
+        updateSettings(_state.value.settings.copy(themeMode = mode, darkSurface = surface))
     fun setNoteViewMode(mode: NoteViewMode) = updateSettings(_state.value.settings.copy(noteViewMode = mode))
 
     fun setCloudSecret(secret: String) {
@@ -317,6 +313,7 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
         dueDate: Long,
         recurrencePattern: RecurrencePattern?,
         recurrenceIntervalMillis: Long?,
+        persistent: Boolean,
     ) = launchChange {
         val existing = editingId?.let { reminderRepo.get(it) }
         val sameSchedule = existing != null && existing.dueDate == dueDate && existing.recurrencePattern == recurrencePattern
@@ -331,6 +328,7 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
                 skippedOccurrenceMillis = existing?.skippedOccurrenceMillis ?: emptyList(),
                 snoozedUntil = existing?.snoozedUntil?.takeIf { sameSchedule },
                 lastFiredAt = if (sameSchedule) existing!!.lastFiredAt else 0L,
+                persistent = persistent,
             ),
         )
         showToast(if (existing == null) "Reminder created" else "Reminder updated")

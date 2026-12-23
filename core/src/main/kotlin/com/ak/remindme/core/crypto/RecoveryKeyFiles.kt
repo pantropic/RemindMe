@@ -42,6 +42,22 @@ object RecoveryKeyFiles {
     private const val FORMAT = "remindme-pqc-recovery-key-encrypted"
     private val AAD = FORMAT.toByteArray(StandardCharsets.UTF_8)
 
+    fun isProtected(text: String): Boolean = text.contains(FORMAT)
+
+    fun plainText(keypair: PqcKeypair): String =
+        "Remind Me! recovery key\n" +
+            "Keep this file private. Anyone who has it can open your locked notes and synced data.\n" +
+            "To use it: open a locked note, choose Forgot password, then pick this file.\n\n" +
+            RemindMePrettyJson.encodeToString(
+                PqcRecoveryKeyFile.serializer(),
+                PqcRecoveryKeyFile(
+                    fingerprint = keypair.fingerprint,
+                    publicKey = keypair.publicKey,
+                    secretKey = keypair.secretKey,
+                    createdAt = keypair.createdAt,
+                ),
+            )
+
     fun fingerprintOf(text: String): String? =
         runCatching { RemindMeJson.decodeFromString(ProtectedRecoveryKeyFile.serializer(), text).fingerprint }
             .getOrNull()?.takeIf { it.isNotEmpty() }
@@ -53,10 +69,9 @@ object RecoveryKeyFiles {
         keypair: PqcKeypair,
         password: CharArray,
         params: ScryptParams = CryptoVault.DEFAULT_SCRYPT_PARAMS,
+        minLength: Int = AppConstants.RECOVERY_PASSWORD_MIN_LENGTH,
     ): String {
-        require(password.size >= AppConstants.RECOVERY_PASSWORD_MIN_LENGTH) {
-            "Use at least ${AppConstants.RECOVERY_PASSWORD_MIN_LENGTH} characters."
-        }
+        require(password.size >= minLength) { "Use at least $minLength characters." }
         val plain = RemindMeJson.encodeToString(
             PqcRecoveryKeyFile.serializer(),
             PqcRecoveryKeyFile(
@@ -109,7 +124,7 @@ object RecoveryKeyFiles {
                 Arrays.fill(key, 0.toByte())
             }
         } else {
-            text
+            text.substring(maxOf(0, text.indexOf('{')))
         }
         val parsed = RemindMeJson.decodeFromString(PqcRecoveryKeyFile.serializer(), json)
         require(parsed.algorithm == "ML-KEM-768" && CryptoVault.isMatchingKeypair(parsed.publicKey, parsed.secretKey)) {

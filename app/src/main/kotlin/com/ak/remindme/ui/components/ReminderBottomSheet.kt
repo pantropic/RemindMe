@@ -19,6 +19,14 @@
 
 package com.ak.remindme.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Switch
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.clickable
@@ -89,6 +97,7 @@ fun ReminderBottomSheet(
         dueDate: Long,
         recurrencePattern: RecurrencePattern?,
         recurrenceIntervalMillis: Long?,
+        persistent: Boolean,
     ) -> Unit,
 ) {
     val context = LocalContext.current
@@ -125,6 +134,7 @@ fun ReminderBottomSheet(
     }
     var customCount by remember { mutableStateOf(initialCustom.first) }
     var customUnit by remember { mutableStateOf(initialCustom.second) }
+    var persistent by remember { mutableStateOf(reminder?.persistent ?: false) }
     var showPatternMenu by remember { mutableStateOf(false) }
     var showUnitMenu by remember { mutableStateOf(false) }
 
@@ -138,6 +148,9 @@ fun ReminderBottomSheet(
         title.trim().isNotEmpty() &&
         (pattern != RecurrencePattern.CUSTOM || (parsedCount != null && parsedCount > 0))
 
+    LaunchedEffect(pickedMillis) {
+        if (initialMillis != null && pickedMillis > initialMillis + 60_000L) persistent = false
+    }
     val cs = MaterialTheme.colorScheme
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = cs.surfaceContainerLow) {
@@ -172,6 +185,12 @@ fun ReminderBottomSheet(
                 maxLines = 4,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
+            )
+
+            PinToggle(
+                checked = persistent,
+                glow = !persistent && reminder == null && title.trim().length >= 3,
+                onCheckedChange = { persistent = it },
             )
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -333,6 +352,7 @@ fun ReminderBottomSheet(
                             dueMillis,
                             pattern,
                             if (pattern == RecurrencePattern.CUSTOM) customIntervalMs else null,
+                            persistent,
                         )
                     },
                     shape = CircleShape,
@@ -341,6 +361,35 @@ fun ReminderBottomSheet(
                 }
             }
             Spacer(Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun PinToggle(checked: Boolean, glow: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val pulse by rememberInfiniteTransition(label = "pin_glow").animateFloat(
+        initialValue = 0.15f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+        label = "pin_glow_alpha",
+    )
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = if (glow) cs.primaryContainer.copy(alpha = 0.25f + pulse * 0.35f) else cs.surfaceContainer,
+        border = if (glow) BorderStroke(2.dp, cs.primary.copy(alpha = pulse)) else null,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Keep in notifications", style = MaterialTheme.typography.titleSmall)
+                Text("Stays pinned with a countdown until it is due", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
 }

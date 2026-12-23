@@ -106,6 +106,7 @@ fun NotesScreen(
     noteViewMode: NoteViewMode,
     lockedNoteAccent: LockedNoteAccent,
     autoOpenNoteId: String?,
+    onEditorOpenChange: (Boolean) -> Unit,
     onConsumeAutoOpen: () -> Unit,
     onNoteViewModeChange: (NoteViewMode) -> Unit,
     onAddLabel: (String) -> Unit,
@@ -177,6 +178,8 @@ fun NotesScreen(
     val activeNote = activeNoteRaw?.let { raw ->
         unlockedNotes[raw.id] ?: if (raw.locked || raw.lockedEnvelope != null) null else raw
     }
+
+    LaunchedEffect(activeNote != null) { onEditorOpenChange(activeNote != null) }
 
     if (activeNote != null) {
         NoteEditorScreen(

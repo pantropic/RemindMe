@@ -219,4 +219,13 @@ class CloudSyncTest {
         val text = RecoveryKeyFiles.seal(keypair, "correct horse battery".toCharArray())
         assertEquals(keypair.fingerprint, RecoveryKeyFiles.fingerprintOf(text))
     }
+
+    @Test
+    fun `the locked key travels inside the single sync file`() = runTest {
+        val remote = MemoryTransport()
+        val locked = RecoveryKeyFiles.seal(keypair, "abc123!".toCharArray(), minLength = 6)
+        runSyncCycle(remote, keypair, SyncSnapshot(), 0, 0, lockedKey = locked)
+        val other = runSyncCycle(remote, keypair, SyncSnapshot(), 0, 0)
+        assertEquals(locked, other.lockedKey)
+    }
 }

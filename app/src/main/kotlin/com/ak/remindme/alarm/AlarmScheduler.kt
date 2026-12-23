@@ -67,6 +67,7 @@ object AlarmScheduler {
 
         for (reminder in reminders) {
             val triggerAt = getNextActiveTrigger(reminder, now)
+            AlarmNotificationHelper.updatePinned(context, reminder, triggerAt, now)
             if (triggerAt != null && triggerAt <= now && triggerAt > reminder.lastFiredAt && now - triggerAt < 15_000L) continue
             if (triggerAt == null || triggerAt <= now) {
                 cancel(context, reminder.id)
@@ -114,6 +115,7 @@ object AlarmScheduler {
     fun cancel(context: Context, reminderId: Long) {
         cancelAlarms(context, reminderId)
         AlarmNotificationHelper.cancelHeadsUp(context, reminderId)
+        AlarmNotificationHelper.cancelPinned(context, reminderId)
     }
 
     private fun cancelAlarms(context: Context, reminderId: Long) {

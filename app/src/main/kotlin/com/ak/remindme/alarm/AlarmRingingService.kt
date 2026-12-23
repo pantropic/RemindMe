@@ -19,6 +19,7 @@
 
 package com.ak.remindme.alarm
 
+import android.provider.Settings
 import android.app.Notification
 import android.app.Service
 import android.content.Context
@@ -67,6 +68,16 @@ class AlarmRingingService : Service() {
         }
         synchronized(active) { active[reminderId] = occurrenceMs }
         show(reminderId, occurrenceMs)
+        if (Settings.canDrawOverlays(this)) {
+            runCatching {
+                startActivity(
+                    Intent(this, AlarmActivity::class.java)
+                        .forReminder(reminderId)
+                        .putExtra(AlarmNotificationHelper.EXTRA_OCCURRENCE_MS, occurrenceMs)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                )
+            }
+        }
         handler.removeCallbacks(timeout)
         handler.postDelayed(timeout, RING_TIMEOUT_MS)
         return START_REDELIVER_INTENT

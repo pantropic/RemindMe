@@ -149,11 +149,10 @@ class VaultStorage(private val context: Context) {
 
     private fun vaultDir(uri: String, create: Boolean): DocumentFile? {
         val root = DocumentFile.fromTreeUri(context, Uri.parse(uri)) ?: return null
-        if (root.name == AppConstants.VAULT_FOLDER_NAME) return root
-        return root.findFile(AppConstants.VAULT_FOLDER_NAME)
-            ?: if (create) root.createDirectory(AppConstants.VAULT_FOLDER_NAME) else null
+        if (root.name.equals(LOCAL_FOLDER_NAME, ignoreCase = true)) return root
+        return root.listFiles().firstOrNull { it.isDirectory && it.name.equals(LOCAL_FOLDER_NAME, ignoreCase = true) }
+            ?: if (create) root.createDirectory(LOCAL_FOLDER_NAME) else null
     }
-
     private fun readText(file: DocumentFile): String =
         context.contentResolver.openInputStream(file.uri)?.bufferedReader(StandardCharsets.UTF_8)?.use { it.readText() }
             ?: error("Couldn't read ${file.name} from the connected folder.")
@@ -186,7 +185,7 @@ class VaultStorage(private val context: Context) {
                     if (previous?.let(::versionOf) != expectedVersion) {
                         false
                     } else {
-                        if (previous != null) writeText(folder, "$name.bak", previous)
+                        if (previous != null) java.io.File(context.filesDir, "previous-$name").writeText(previous)
                         writeText(folder, name, content)
                         true
                     }
@@ -246,9 +245,7 @@ class VaultStorage(private val context: Context) {
         val uriStr = context.remindMeDataStore.data.map { it[keyFolderUri] }.first() ?: return@withContext null
         val sk = getOrCreateKeypair().secretKey
         try {
-            val rootDoc = DocumentFile.fromTreeUri(context, Uri.parse(uriStr)) ?: return@withContext null
-            val remindmeDir = if (rootDoc.name == AppConstants.VAULT_FOLDER_NAME) rootDoc else rootDoc.findFile(AppConstants.VAULT_FOLDER_NAME)
-                ?: return@withContext null
+            val remindmeDir = vaultDir(uriStr, create = false) ?: return@withContext null
 
             fun readFileText(dir: DocumentFile, name: String): String? {
                 val f = dir.findFile(name) ?: return null
@@ -301,6 +298,7 @@ class VaultStorage(private val context: Context) {
     }
 
     private companion object {
+        const val LOCAL_FOLDER_NAME = "RemindMe"
         val keyMutex = Mutex()
     }
 }

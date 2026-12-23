@@ -98,32 +98,34 @@ fun SyncPasswordDialog(
     var password by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
-    val min = AppConstants.RECOVERY_PASSWORD_MIN_LENGTH
-    val valid = !busy && if (creating) password.length >= min && password == repeat else password.isNotEmpty()
+    val min = AppConstants.NOTE_PASSWORD_MIN_LENGTH
+    val max = AppConstants.NOTE_PASSWORD_MAX_LENGTH
+    val valid = !busy && if (creating) password.length in min..max && password == repeat else password.isNotEmpty()
     val transformation = if (visible) VisualTransformation.None else PasswordVisualTransformation()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (creating) "Choose a sync password" else "Enter your sync password") },
+        title = { Text(if (creating) "Create your password" else "Enter your password") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     if (creating) {
-                        "Your other devices only need this password. Use at least $min characters and write it down: " +
+                        "Your other devices only need this password. Use $min to $max characters and write it down: " +
                             "anyone who has it and your sync files can read your data."
                     } else {
-                        "This data is already synced from another device. Type the sync password you chose there."
+                        "This data is already synced from another device. Type the password you chose there."
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Sync password") },
+                    label = { Text("Password") },
                     singleLine = true,
                     visualTransformation = transformation,
                 )
                 if (creating) {
+                    PasswordStrengthBar(password)
                     OutlinedTextField(
                         value = repeat,
                         onValueChange = { repeat = it },

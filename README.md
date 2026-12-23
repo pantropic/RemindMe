@@ -10,7 +10,7 @@
 
 ## Overview
 
-**Remind Me!** (`v2.2`, `com.ak.remindme`) is a native **Kotlin + Jetpack Compose** Android app with **Material 3** tonal palettes, Light / Dark grey / AMOLED surfaces, **Jetpack Glance** home-screen widgets, a post-quantum encrypted **`Remindme/`** sync, `.zip` backups, and end-to-end encrypted cloud sync.
+**Remind Me!** (`v2.3`, `com.ak.remindme`) is a native **Kotlin + Jetpack Compose** Android app with **Material 3** tonal palettes, Light / Dark grey / AMOLED surfaces, **Jetpack Glance** home-screen widgets, a post-quantum encrypted **`Remindme/`** sync, `.zip` backups, and end-to-end encrypted cloud sync.
 
 Copyright (C) 2026 **pantropic**. Fork of [RemindMe by VishnuSanal](https://github.com/VishnuSanal/RemindMe), originally licensed under the GNU General Public License v3.0.
 
@@ -20,8 +20,8 @@ Copyright (C) 2026 **pantropic**. Fork of [RemindMe by VishnuSanal](https://gith
 - **Persistent 30-Minute Heads-Up Alerts**: Upcoming alarms within 30 minutes show an ongoing notification and sticky in-app banner with live countdown, **Mark complete**, **Postpone**, and a **Snooze** menu.
 - **Customizable Snooze Timers**: Edit up to 4 snooze presets in Settings (defaults: 15 min, 30 min, 1 hour, 3 hours; range 1–1440 min).
 - **Full-Screen Notes Workspace**: Keep + Apple Notes style editor with folders (`All notes`, `Pinned`, `Checklists`, `Locked`, `Archive`, `Trash`), persisted Grid/List view toggle, custom labels, rich formatting, interactive checklists with progress bar and indentation, code blocks, numbered lists, PNG sketch pad (< 2 MB), `/` slash commands, and zero-leak `.md` Markdown export.
-- **Password-Locked Notes**: Lock individual notes with an 8-64 character password using **XChaCha20-Poly1305**, scrypt (N=32768) and **ML-KEM-768** key wrapping. Unlocked notes re-lock when the app leaves the screen. A forgotten password can be recovered with your exported recovery key.
-- **Two-Way Sync**: All data lives in one authenticated, encrypted file (`remindme-sync.enc.json`) in a folder you pick or on a cloud provider. Edits and deletions from every device are merged; concurrent note edits keep a conflict copy. To add a device, set a **sync password** (12+ characters) on the first one and type it on the second; the sync key is stored next to the data, locked with that password. Anyone who gets both the files and the password can read your data. On Google Drive each device writes its own encrypted copy and merges the others, so simultaneous syncs lose nothing.
+- **Password-Locked Notes**: Lock individual notes with a 6-20 character password using **XChaCha20-Poly1305**, scrypt (N=32768) and **ML-KEM-768** key wrapping. Unlocked notes re-lock when the app leaves the screen. A forgotten password can be recovered with your exported recovery key.
+- **Two-Way Sync**: All data lives in one authenticated, encrypted file (`remindme-sync.enc.json`) in a folder you pick or on a cloud provider. Edits and deletions from every device are merged; concurrent note edits keep a conflict copy. To add a device, type the password you created on the first one; the sync key travels inside the same encrypted file, locked with that password. Folder sync keeps that single file in a `RemindMe` folder. Anyone who gets both the files and the password can read your data. On Google Drive each device writes its own encrypted copy and merges the others, so simultaneous syncs lose nothing.
 - **Encrypted On-Device Storage**: Reminders, notes, labels, settings and widget settings are stored with AES-256-GCM, using a key held by the Android Keystore.
 - **`.zip` Backup**: Every new archive is encrypted with a password. Unprotected archives made by earlier versions can still be restored, but anyone can read them. The embedded SHA-256 detects damage, not deliberate tampering.
 - **5 Customizable Glance Widgets**: **Today's Reminders**, **This Week's Reminders**, **Reminders & Notes**, **Next Alarm Timer** (`Xd Yh` beyond 24 hours; live `RemoteViews` `Chronometer` countdown under 24 hours), and **Pinned Note** — with 8 expressive shapes, 4 designs, 8 colors, 4 theme modes, live preview, and launcher pinning.
@@ -58,6 +58,7 @@ All runtime dependencies are AGPL-3.0 compatible and listed in [`THIRD_PARTY_LIC
 - **`POST_NOTIFICATIONS`** (Android 13+): Ongoing 30-minute heads-up alerts and ringing alarm notifications.
 - **`USE_EXACT_ALARM`** (Android 13+) / **`SCHEDULE_EXACT_ALARM`** (Android 12): Exact alarm firing.
 - **`USE_FULL_SCREEN_INTENT`** (Android 14+): Full-screen ringing alarm screen (falls back to a high-priority heads-up notification when denied).
+- **`SYSTEM_ALERT_WINDOW`** (optional): Lets a ringing alarm fill the screen while the phone is in use.
 - **`FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK`**: Keeps synthesized alarm audio and vibration alive while ringing.
 - **`RECEIVE_BOOT_COMPLETED`**: Reschedules alarms after reboot, timezone change, time change, or app update.
 - **`VIBRATE` / `WAKE_LOCK`**: Alarm vibration and screen wakeup.
@@ -90,7 +91,7 @@ The release workflow needs the `ANDROID_KEYSTORE_*` and `ANDROID_KEY_*` secrets 
 
 ## License
 
-Modified by **pantropic**, December 2026: rewritten as a native Kotlin + Jetpack Compose Android app (`v2.2`) with Material 3 design, a full notes workspace, post-quantum encrypted note lock and vault, `.zip` backups, Glance widgets, and end-to-end encrypted cloud sync.
+Modified by **pantropic**, December 2026: rewritten as a native Kotlin + Jetpack Compose Android app (`v2.3`) with Material 3 design, a full notes workspace, post-quantum encrypted note lock and vault, `.zip` backups, Glance widgets, and end-to-end encrypted cloud sync.
 
 New code in this fork is licensed under the **GNU Affero General Public License v3.0** (see [LICENSE](LICENSE)). Any code remaining from the original project stays under the GNU General Public License v3.0. The combined work is distributed under the terms of the GNU AGPL v3.0, as permitted by section 13 of the GNU GPL v3.0.
 

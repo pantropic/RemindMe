@@ -106,7 +106,6 @@ fun SettingsSheet(
     onDisconnectSafFolder: () -> Unit,
     onExportVaultJson: () -> Unit,
     onImportVaultJson: () -> Unit,
-    onSyncPassword: () -> Unit,
     onExportRecoveryKey: () -> Unit,
     onImportRecoveryKey: () -> Unit,
     onStartOAuthSignIn: (CloudProviderId) -> Unit,
@@ -426,7 +425,7 @@ fun SettingsSheet(
                 )
             }
 
-            SettingsSection("Encrypted Remindme/ Vault") {
+            SettingsSection("RemindMe folder") {
                 vaultStatus?.let { st ->
                     Text(
                         text = "${st.algorithm}\nFingerprint: ${st.fingerprint}\n" +
@@ -461,7 +460,7 @@ fun SettingsSheet(
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 st.files.forEach { file ->
                                     Text(
-                                        text = "Remindme/$file",
+                                        text = "RemindMe/$file",
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                                     )
                                 }
@@ -470,7 +469,6 @@ fun SettingsSheet(
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onSyncPassword, shape = CircleShape) { Text("Set sync password") }
                     OutlinedButton(onClick = onExportVaultJson, shape = CircleShape) { Text("Export vault .json") }
                     OutlinedButton(onClick = onImportVaultJson, shape = CircleShape) { Text("Import vault .json") }
                     OutlinedButton(onClick = onExportRecoveryKey, shape = CircleShape) { Text("Export recovery key") }

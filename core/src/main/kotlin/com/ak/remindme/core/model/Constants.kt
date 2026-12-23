@@ -25,9 +25,9 @@ import kotlinx.serialization.Serializable
 object AppConstants {
     const val APP_ID = "com.ak.remindme"
     const val APP_AUTHOR = "pantropic"
-    const val APP_VERSION = "v2.2"
-    const val APP_VERSION_NAME = "2.2.0"
-    const val APP_VERSION_CODE = 22
+    const val APP_VERSION = "v2.3"
+    const val APP_VERSION_NAME = "2.3.0"
+    const val APP_VERSION_CODE = 23
 
     const val ABOUT_URL_LICENSE = "https://www.gnu.org/licenses/agpl-3.0.html"
     const val ABOUT_URL_SOURCE = "https://github.com/pantropic/RemindMe"
@@ -43,8 +43,8 @@ object AppConstants {
     const val MIN_SNOOZE_MINUTES = 1
     const val MAX_SNOOZE_MINUTES = 1440
 
-    const val NOTE_PASSWORD_MIN_LENGTH = 8
-    const val NOTE_PASSWORD_MAX_LENGTH = 64
+    const val NOTE_PASSWORD_MIN_LENGTH = 6
+    const val NOTE_PASSWORD_MAX_LENGTH = 20
     const val RECOVERY_PASSWORD_MIN_LENGTH = 12
     const val MISSED_ALARM_MAX_AGE_MS = 7L * 24L * 60L * 60L * 1000L
     const val BACKUP_PASSWORD_MIN_LENGTH = 12

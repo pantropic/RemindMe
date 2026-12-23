@@ -72,8 +72,7 @@ fun FirstRunChooserScreen(
     initialCloudSyncEnabled: Boolean,
     themeMode: ThemeMode,
     darkSurface: DarkSurface,
-    onThemeModeChange: (ThemeMode) -> Unit,
-    onDarkSurfaceChange: (DarkSurface) -> Unit,
+    onAppearanceChange: (ThemeMode, DarkSurface) -> Unit,
     onComplete: (DefaultStartTab, Boolean) -> Unit,
 ) {
     var selectedTab by remember { mutableStateOf(initialTab) }
@@ -167,18 +166,16 @@ fun FirstRunChooserScreen(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
                                 Triple("System", themeMode == ThemeMode.SYSTEM) {
-                                    onThemeModeChange(ThemeMode.SYSTEM)
+                                    onAppearanceChange(ThemeMode.SYSTEM, darkSurface)
                                 },
                                 Triple("Light", themeMode == ThemeMode.LIGHT) {
-                                    onThemeModeChange(ThemeMode.LIGHT)
+                                    onAppearanceChange(ThemeMode.LIGHT, darkSurface)
                                 },
                                 Triple("Dark grey", themeMode == ThemeMode.DARK && darkSurface == DarkSurface.GREY) {
-                                    onThemeModeChange(ThemeMode.DARK)
-                                    onDarkSurfaceChange(DarkSurface.GREY)
+                                    onAppearanceChange(ThemeMode.DARK, DarkSurface.GREY)
                                 },
                                 Triple("AMOLED", themeMode == ThemeMode.DARK && darkSurface == DarkSurface.AMOLED) {
-                                    onThemeModeChange(ThemeMode.DARK)
-                                    onDarkSurfaceChange(DarkSurface.AMOLED)
+                                    onAppearanceChange(ThemeMode.DARK, DarkSurface.AMOLED)
                                 },
                             ).forEach { (label, active, action) ->
                                 Surface(

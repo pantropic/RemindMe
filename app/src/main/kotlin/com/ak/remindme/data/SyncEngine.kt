@@ -19,6 +19,11 @@
 
 package com.ak.remindme.data
 
+import com.ak.remindme.core.model.AppConstants
+import com.ak.remindme.core.model.RemindMeJson
+import com.ak.remindme.core.sync.SyncEnvelope
+import com.ak.remindme.core.sync.newestLockedKey
+import com.ak.remindme.sync.SyncWorker
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -75,31 +80,36 @@ object SyncEngine {
         )
     }
 
-    suspend fun setPassword(context: Context, password: String) = mutex.withLock {
-        withContext(Dispatchers.IO) {
-            val vault = VaultStorage(context)
-            val keypair = vault.getOrCreateKeypair()
-            val targets = transports(context, vault).map { (kind, transport) ->
-                val existing = transport.read(SYNC_KEY_FILE_NAME)
-                transport.readAll(SYNC_FILE_NAME).forEach { doc ->
-                    try {
-                        SyncCrypto.open(doc.content, keypair)
-                    } catch (_: WrongSyncKeyException) {
-                        throw SyncPasswordRequiredException(kind)
-                    }
-                }
-                transport to existing?.version
-            }
-            val blob = RecoveryKeyFiles.seal(
-                keypair,
-                password.toCharArray(),
-                CryptoVault.DEFAULT_SCRYPT_PARAMS.copy(n = 65536),
-            )
-            storeBlob(context, blob)
-            targets.forEach { (transport, version) ->
-                check(transport.write(SYNC_KEY_FILE_NAME, blob, version)) { "Another device changed the sync password. Try again." }
+    suspend fun setPassword(context: Context, password: String) {
+        mutex.withLock {
+            withContext(Dispatchers.IO) {
+                val keypair = VaultStorage(context).getOrCreateKeypair()
+                storeBlob(
+                    context,
+                    RecoveryKeyFiles.seal(
+                        keypair,
+                        password.toCharArray(),
+                        CryptoVault.DEFAULT_SCRYPT_PARAMS.copy(n = 65536),
+                        minLength = AppConstants.NOTE_PASSWORD_MIN_LENGTH,
+                    ),
+                )
             }
         }
+        SyncWorker.requestSoon(context)
+    }
+
+    suspend fun checkPassword(context: Context, password: String): Boolean = withContext(Dispatchers.Default) {
+        val blob = storedBlob(context) ?: return@withContext false
+        runCatching { RecoveryKeyFiles.open(blob, password.toCharArray()) }.isSuccess
+    }
+
+    private suspend fun remoteKey(transport: CloudSyncTransport): String? {
+        val embedded = transport.readAll(SYNC_FILE_NAME).mapNotNull { doc ->
+            runCatching { RemindMeJson.decodeFromString(SyncEnvelope.serializer(), doc.content).lockedKey }
+                .getOrNull()?.takeIf { it.isNotEmpty() }
+        }
+        return embedded.maxByOrNull { RecoveryKeyFiles.passwordSetAt(it) }
+            ?: transport.read(SYNC_KEY_FILE_NAME)?.content
     }
 
     suspend fun join(context: Context, target: SyncTarget, password: String) = mutex.withLock {
@@ -107,13 +117,12 @@ object SyncEngine {
             val vault = VaultStorage(context)
             val transport = transports(context, vault).firstOrNull { it.first == target }?.second
                 ?: error("That sync location is no longer connected.")
-            val blob = transport.read(SYNC_KEY_FILE_NAME)?.content
-                ?: error("No sync password has been set up there yet. Set one on your other device first.")
+            val blob = remoteKey(transport)
+                ?: error("No password has been set up there yet. Set one on your other device first.")
             vault.importRecoveryKey(blob, password.toCharArray())
             storeBlob(context, blob)
         }
     }
-
     suspend fun syncFolder(context: Context): SyncResult? = mutex.withLock {
         val vault = VaultStorage(context)
         val transport = vault.folderTransport() ?: return@withLock null
@@ -154,9 +163,9 @@ object SyncEngine {
         val timeKey = longPreferencesKey("sync_time_${target.hashCode()}")
         val prefs = context.remindMeDataStore.data.first()
         val keypair = vault.getOrCreateKeypair()
-        val keyDoc = transport.read(SYNC_KEY_FILE_NAME)
-        val remoteKey = keyDoc?.content?.let(RecoveryKeyFiles::fingerprintOf)
-        val foreignKey = remoteKey != null && remoteKey != keypair.fingerprint
+        val shared = remoteKey(transport)
+        val sharedFingerprint = shared?.let(RecoveryKeyFiles::fingerprintOf)
+        val foreignKey = sharedFingerprint != null && sharedFingerprint != keypair.fingerprint
         if (foreignKey && prefs[timeKey] == null) throw SyncPasswordRequiredException(kind)
         var local = store.snapshot()
         val startedAt = System.currentTimeMillis()
@@ -177,7 +186,14 @@ object SyncEngine {
         }
 
         val result = try {
-            runSyncCycle(transport, keypair, local, prefs[generationKey] ?: 0L, prefs[timeKey] ?: 0L)
+            runSyncCycle(
+                transport,
+                keypair,
+                local,
+                prefs[generationKey] ?: 0L,
+                prefs[timeKey] ?: 0L,
+                lockedKey = newestLockedKey(listOfNotNull(prefs[keyBlob], shared), keypair.fingerprint),
+            )
         } catch (e: WrongSyncKeyException) {
             if (foreignKey) throw SyncPasswordRequiredException(kind) else throw e
         }
@@ -190,14 +206,7 @@ object SyncEngine {
         }
         if (store.snapshot() != before) AppEffects.onDataChanged(context)
 
-        val mine = prefs[keyBlob]
-        val mineFits = mine != null && RecoveryKeyFiles.fingerprintOf(mine) == keypair.fingerprint
-        val remoteFits = keyDoc != null && remoteKey == keypair.fingerprint
-        if (remoteFits && (!mineFits || RecoveryKeyFiles.passwordSetAt(keyDoc!!.content) >= RecoveryKeyFiles.passwordSetAt(mine!!))) {
-            storeBlob(context, keyDoc!!.content)
-        } else if (mineFits) {
-            transport.write(SYNC_KEY_FILE_NAME, mine!!, keyDoc?.version)
-        }
+        if (result.lockedKey.isNotEmpty()) storeBlob(context, result.lockedKey)
         result
     }
 }

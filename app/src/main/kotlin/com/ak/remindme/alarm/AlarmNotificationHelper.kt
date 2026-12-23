@@ -49,6 +49,8 @@ object AlarmNotificationHelper {
     const val ACTION_MARK_COMPLETE = "com.ak.remindme.action.MARK_COMPLETE"
     const val ACTION_SNOOZE = "com.ak.remindme.action.SNOOZE"
     const val ACTION_DISMISS = "com.ak.remindme.action.DISMISS"
+    const val ACTION_REPIN = "com.ak.remindme.action.REPIN"
+    private const val CHANNEL_PINNED = "remindme_pinned"
     const val ACTION_POSTPONE = "com.ak.remindme.action.POSTPONE"
 
     const val EXTRA_REMINDER_ID = "extra_reminder_id"
@@ -196,6 +198,54 @@ object AlarmNotificationHelper {
         }
 
         return builder.build()
+    }
+
+    private fun pinnedNotificationId(reminderId: Long): Int = (200_000 + (reminderId % 50_000)).toInt()
+
+    fun updatePinned(context: Context, reminder: Reminder, triggerAt: Long?, now: Long) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val id = pinnedNotificationId(reminder.id)
+        val show = reminder.persistent && !reminder.completed && reminder.snoozedUntil == null &&
+            triggerAt != null && triggerAt > now
+        if (!show || !hasPostNotificationsPermission(context)) {
+            manager.cancel(id)
+            return
+        }
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_PINNED, "Pinned reminders", NotificationManager.IMPORTANCE_LOW),
+        )
+        fun action(name: String, offset: Int, minutes: Int = 0): PendingIntent = PendingIntent.getBroadcast(
+            context,
+            id + offset,
+            Intent(context, AlarmActionReceiver::class.java).apply {
+                this.action = name
+                forReminder(reminder.id)
+                putExtra(EXTRA_SNOOZE_MINUTES, minutes)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_PINNED)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(reminder.title)
+            .setContentText("Due " + formatTimeMillis(triggerAt!!))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setWhen(triggerAt)
+            .setShowWhen(true)
+            .setContentIntent(openApp(context, id))
+            .setDeleteIntent(action(ACTION_REPIN, 1))
+            .addAction(0, "Done", action(ACTION_MARK_COMPLETE, 2))
+            .addAction(0, "Snooze 15 min", action(ACTION_SNOOZE, 3, 15))
+            .build()
+        manager.notify(id, notification)
+    }
+
+    fun cancelPinned(context: Context, reminderId: Long) {
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .cancel(pinnedNotificationId(reminderId))
     }
 
     private fun missedNotificationId(reminderId: Long): Int = (130_000 + (reminderId % 50_000)).toInt()

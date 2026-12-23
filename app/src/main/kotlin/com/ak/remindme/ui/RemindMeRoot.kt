@@ -19,6 +19,13 @@
 
 package com.ak.remindme.ui
 
+import android.os.Environment
+import android.provider.DocumentsContract
+import java.io.File
+import com.ak.remindme.core.crypto.RecoveryKeyFiles
+import com.ak.remindme.ui.components.AlarmPermissionBanner
+import com.ak.remindme.ui.components.QuickAddButtons
+import com.ak.remindme.core.model.NoteBlockType
 import com.ak.remindme.ui.components.RecoveryPasswordDialog
 import com.ak.remindme.ui.components.SyncPasswordDialog
 import com.ak.remindme.core.sync.CloudProviderId
@@ -137,6 +144,7 @@ fun RemindMeRoot(
     var editingReminder by remember { mutableStateOf<Reminder?>(null) }
     var showReminderSheet by remember { mutableStateOf(false) }
     var autoOpenNoteId by remember { mutableStateOf<String?>(null) }
+    var noteEditorOpen by remember { mutableStateOf(false) }
 
     var pendingCreateKind by remember { mutableStateOf<PendingCreateKind?>(null) }
     var pendingCreateBytes by remember { mutableStateOf<ByteArray?>(null) }
@@ -322,8 +330,7 @@ fun RemindMeRoot(
                 initialCloudSyncEnabled = state.settings.cloudSyncConfig?.enabled ?: false,
                 themeMode = state.settings.themeMode,
                 darkSurface = state.settings.darkSurface,
-                onThemeModeChange = vm::setThemeMode,
-                onDarkSurfaceChange = vm::setDarkSurface,
+                onAppearanceChange = vm::setAppearance,
                 onComplete = { tab, cloudEnabled ->
                     vm.completeOnboarding(tab, cloudEnabled)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -343,6 +350,15 @@ fun RemindMeRoot(
             return@RemindMeTheme
         }
 
+        val addReminder = {
+            editingReminder = null
+            showReminderSheet = true
+        }
+        val addNote = {
+            vm.selectTab(AppTab.NOTES)
+            vm.createNote(NoteBlockType.PARAGRAPH, "") { id -> autoOpenNoteId = id }
+        }
+
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -354,16 +370,8 @@ fun RemindMeRoot(
                 containerColor = MaterialTheme.colorScheme.background,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 floatingActionButton = {
-                    if (!useRail && state.activeTab == AppTab.REMINDERS) {
-                        FloatingActionButton(
-                            onClick = {
-                                editingReminder = null
-                                showReminderSheet = true
-                            },
-                            shape = RoundedCornerShape(20.dp),
-                        ) {
-                            Icon(RemindMeIcons.Add, contentDescription = "New reminder")
-                        }
+                    if (!useRail && state.activeTab != AppTab.WIDGETS && !(state.activeTab == AppTab.NOTES && noteEditorOpen)) {
+                        QuickAddButtons(onAddReminder = addReminder, onAddNote = addNote)
                     }
                 },
                 bottomBar = {
@@ -411,16 +419,7 @@ fun RemindMeRoot(
                                         color = MaterialTheme.colorScheme.primaryContainer,
                                         modifier = Modifier.size(44.dp),
                                     )
-                                    FloatingActionButton(
-                                        onClick = {
-                                            editingReminder = null
-                                            showReminderSheet = true
-                                        },
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.size(48.dp),
-                                    ) {
-                                        Icon(RemindMeIcons.Add, contentDescription = "New reminder")
-                                    }
+                                    QuickAddButtons(onAddReminder = addReminder, onAddNote = addNote)
                                 }
                             },
                         ) {
@@ -485,6 +484,7 @@ fun RemindMeRoot(
                                 noteViewMode = state.settings.noteViewMode,
                                 lockedNoteAccent = state.settings.lockedNoteAccent,
                                 autoOpenNoteId = autoOpenNoteId,
+                                onEditorOpenChange = { noteEditorOpen = it },
                                 onConsumeAutoOpen = { autoOpenNoteId = null },
                                 onNoteViewModeChange = vm::setNoteViewMode,
                                 onAddLabel = vm::addNoteLabel,
@@ -507,7 +507,7 @@ fun RemindMeRoot(
                                 onRecoverNote = { note ->
                                     recoveryNote = note
                                     pendingOpenKind = PendingOpenKind.NOTE_RECOVERY_KEY
-                                    openDocLauncher.launch(arrayOf("application/json", "*/*"))
+                                    openDocLauncher.launch(arrayOf("text/plain", "application/json", "*/*"))
                                 },
                                 onExportNoteMd = { note ->
                                     val md = noteToMarkdown(note)
@@ -556,8 +556,8 @@ fun RemindMeRoot(
                     showReminderSheet = false
                     editingReminder = null
                 },
-                onSave = { title, desc, due, pattern, interval ->
-                    vm.saveReminder(editingReminder?.id, title, desc, due, pattern, interval)
+                onSave = { title, desc, due, pattern, interval, persistent ->
+                    vm.saveReminder(editingReminder?.id, title, desc, due, pattern, interval, persistent)
                     showReminderSheet = false
                     editingReminder = null
                 },
@@ -575,7 +575,7 @@ fun RemindMeRoot(
                 onDismiss = { showSettings = false },
                 onUpdateSettings = vm::updateSettings,
                 onCloudSecretChange = vm::setCloudSecret,
-                onConnectSafFolder = { safFolderLauncher.launch(null) },
+                onConnectSafFolder = { safFolderLauncher.launch(prepareRemindMeFolder()) },
                 onDisconnectSafFolder = vm::disconnectSafFolder,
                 onExportVaultJson = {
                     scope.launch {
@@ -591,7 +591,6 @@ fun RemindMeRoot(
                     pendingOpenKind = PendingOpenKind.VAULT_JSON
                     openDocLauncher.launch(arrayOf("application/json", "*/*"))
                 },
-                onSyncPassword = vm::changeSyncPassword,
                 onExportRecoveryKey = { exportKeyDialog = true },
                 onImportRecoveryKey = {
                     pendingOpenKind = PendingOpenKind.RECOVERY_KEY_JSON
@@ -669,7 +668,12 @@ fun RemindMeRoot(
                 recoveryNote = null
                 recoveryKeyText = null
             }
-            RecoveryPasswordDialog(
+            if (!RecoveryKeyFiles.isProtected(keyForNote)) {
+                LaunchedEffect(noteToRecover.id, keyForNote) {
+                    vm.recoverLockedNote(noteToRecover, keyForNote, "")?.let { vm.showToast(it) }
+                    done()
+                }
+            } else RecoveryPasswordDialog(
                 creating = false,
                 onDismiss = { done() },
                 onConfirm = { password ->
@@ -778,6 +782,8 @@ private fun RemindersScreen(
             }
         }
 
+        item { AlarmPermissionBanner() }
+
         items(headsUp, key = { "hu-${it.reminder.id}" }) { entry ->
             HeadsUpBanner(
                 reminder = entry.reminder,
@@ -874,3 +880,10 @@ private fun queryDisplayName(context: android.content.Context, uri: Uri): String
         if (c.moveToFirst()) c.getString(0) else null
     }
 }.getOrNull()
+
+private fun prepareRemindMeFolder(): Uri {
+    runCatching {
+        File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "RemindMe").mkdirs()
+    }
+    return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents/RemindMe")
+}

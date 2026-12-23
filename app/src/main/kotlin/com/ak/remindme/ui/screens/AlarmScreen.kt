@@ -105,12 +105,11 @@ fun AlarmScreen(
         Spacer(Modifier.height(12.dp))
         Box(
             modifier = Modifier
-                .size(144.dp)
-                .scale(scale),
+                .size(96.dp),
             contentAlignment = Alignment.Center,
         ) {
             ScallopBadge(color = cs.primaryContainer, modifier = Modifier.fillMaxSize())
-            Icon(RemindMeIcons.BellRing, contentDescription = "Alarm", tint = cs.onPrimaryContainer, modifier = Modifier.size(64.dp))
+            Icon(RemindMeIcons.BellRing, contentDescription = "Alarm", tint = cs.onPrimaryContainer, modifier = Modifier.size(44.dp))
         }
 
         Text(
@@ -153,32 +152,36 @@ fun AlarmScreen(
         )
 
         Spacer(Modifier.weight(1f))
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            snoozePresets.forEach { minutes ->
-                FilledTonalButton(
-                    onClick = { onSnooze(minutes) },
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    Icon(RemindMeIcons.Snooze, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(formatSnoozeMinutes(minutes))
-                }
-            }
-        }
-
         Button(
             onClick = onDismiss,
             shape = CircleShape,
             modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
+                .size(184.dp)
+                .scale(scale),
         ) {
-            Text("Dismiss", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(RemindMeIcons.Check, contentDescription = null, modifier = Modifier.size(48.dp))
+                Text("Dismiss", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text("Snooze", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            snoozePresets.forEach { minutes ->
+                FilledTonalButton(
+                    onClick = { onSnooze(minutes) },
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.height(56.dp),
+                ) {
+                    Icon(RemindMeIcons.Snooze, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(formatSnoozeMinutes(minutes), style = MaterialTheme.typography.titleMedium)
+                }
+            }
         }
     }
 }

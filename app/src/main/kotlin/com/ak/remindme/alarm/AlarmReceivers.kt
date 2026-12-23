@@ -78,7 +78,7 @@ class HeadsUpReceiver : BroadcastReceiver() {
 
         runAsync {
             val reminder = ReminderRepository(app).get(reminderId) ?: return@runAsync
-            if (getNextActiveTrigger(reminder, now) != triggerAt) return@runAsync
+            if (reminder.persistent || getNextActiveTrigger(reminder, now) != triggerAt) return@runAsync
             AlarmNotificationHelper.showHeadsUpNotification(
                 context = app,
                 reminder = reminder,
@@ -97,6 +97,14 @@ class AlarmActionReceiver : BroadcastReceiver() {
         val action = intent.action
         val minutes = intent.getIntExtra(AlarmNotificationHelper.EXTRA_SNOOZE_MINUTES, 15)
 
+        if (action == AlarmNotificationHelper.ACTION_REPIN) {
+            runAsync {
+                val now = System.currentTimeMillis()
+                val reminder = ReminderRepository(app).get(reminderId) ?: return@runAsync
+                AlarmNotificationHelper.updatePinned(app, reminder, getNextActiveTrigger(reminder, now), now)
+            }
+            return
+        }
         AlarmRingingService.stop(app, reminderId)
         AlarmNotificationHelper.cancelMissedNotification(app, reminderId)
         if (action == AlarmNotificationHelper.ACTION_DISMISS) return

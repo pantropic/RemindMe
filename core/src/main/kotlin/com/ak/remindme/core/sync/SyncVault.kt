@@ -59,6 +59,7 @@ data class SyncEnvelope(
     val updatedAt: Long,
     val nonce: String,
     val ciphertext: String,
+    val lockedKey: String = "",
 )
 
 class WrongSyncKeyException(val fingerprint: String) : IllegalStateException(
@@ -84,7 +85,7 @@ object SyncCrypto {
 
     fun looksLikeSyncFile(text: String): Boolean = text.contains("\"$SYNC_FORMAT\"")
 
-    fun seal(snapshot: SyncSnapshot, keypair: PqcKeypair, generation: Long, updatedAt: Long = System.currentTimeMillis()): String {
+    fun seal(snapshot: SyncSnapshot, keypair: PqcKeypair, generation: Long, updatedAt: Long = System.currentTimeMillis(), lockedKey: String = ""): String {
         val safe = snapshot.copy(notes = sanitizeNotesZeroLeak(snapshot.notes), settings = snapshot.settings?.portable())
         val plain = ZipEngine.compressPayload(
             RemindMeJson.encodeToString(SyncSnapshot.serializer(), safe).toByteArray(StandardCharsets.UTF_8),
@@ -96,7 +97,7 @@ object SyncCrypto {
                 SyncEnvelope.serializer(),
                 SyncEnvelope(
                     SYNC_FORMAT, 1, keypair.fingerprint, generation, updatedAt,
-                    Base64Codec.encode(enc.nonce), Base64Codec.encode(enc.ciphertext),
+                    Base64Codec.encode(enc.nonce), Base64Codec.encode(enc.ciphertext), lockedKey,
                 ),
             )
         } finally {
