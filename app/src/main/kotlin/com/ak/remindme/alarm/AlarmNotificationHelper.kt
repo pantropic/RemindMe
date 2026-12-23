@@ -167,7 +167,7 @@ object AlarmNotificationHelper {
         )
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ALARM)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(reminder.title)
             .setContentText(reminder.description?.takeIf { it.isNotBlank() } ?: "Remind Me! Alarm")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -225,7 +225,7 @@ object AlarmNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_PINNED)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(reminder.title)
             .setContentText("Due " + formatTimeMillis(triggerAt!!))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -262,7 +262,7 @@ object AlarmNotificationHelper {
         ensureChannels(context)
         val id = missedNotificationId(reminder.id)
         val notification = NotificationCompat.Builder(context, CHANNEL_MISSED)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Missed alarm · ${formatTimeMillis(occurrenceMs)}")
             .setContentText(reminder.title)
             .setWhen(occurrenceMs)
@@ -344,7 +344,7 @@ object AlarmNotificationHelper {
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_HEADS_UP)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Upcoming alarm · $timeText")
             .setContentText(reminder.title)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

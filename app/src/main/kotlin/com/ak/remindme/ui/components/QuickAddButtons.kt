@@ -20,7 +20,7 @@
 package com.ak.remindme.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
@@ -34,28 +34,28 @@ import com.ak.remindme.ui.components.RemindMeIcons
 
 @Composable
 fun QuickAddButtons(onAddReminder: () -> Unit, onAddNote: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
+    Row(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(32.dp),
     ) {
         FloatingActionButton(
             onClick = onAddNote,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.size(88.dp),
         ) {
-            Icon(RemindMeIcons.Notes, contentDescription = "Add note")
+            Icon(RemindMeIcons.Notes, contentDescription = "Add note", modifier = Modifier.size(42.dp))
         }
         FloatingActionButton(
             onClick = onAddReminder,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.size(88.dp),
         ) {
-            Icon(RemindMeIcons.Alarm, contentDescription = "Add reminder")
+            Icon(RemindMeIcons.Alarm, contentDescription = "Add reminder", modifier = Modifier.size(42.dp))
         }
     }
 }

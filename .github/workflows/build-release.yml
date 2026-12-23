@@ -9,7 +9,7 @@ on:
       tag:
         description: "Release tag"
         required: true
-        default: "v2.3.0"
+        default: "v2.4.0"
 
 permissions:
   contents: write
@@ -79,4 +79,5 @@ jobs:
             gh release upload "$TAG" "RemindMe-$TAG.apk" --clobber || \
             gh release create "$TAG" "RemindMe-$TAG.apk" \
               --title "RemindMe $TAG" \
+              --notes-file .github/release-notes.md \
               --generate-notes

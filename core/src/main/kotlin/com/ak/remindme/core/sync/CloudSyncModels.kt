@@ -92,7 +92,7 @@ object CloudSyncConstants {
             category = CloudProviderCategory.PRIVACY,
             authKind = CloudAuthKind.BRIDGE_OR_FOLDER,
             shortDesc = "End-to-end private sync via Proton Drive folder or local rclone WebDAV bridge.",
-            setupHint = "Proton Drive does not expose a direct public OAuth API yet. Connect your local Proton Drive synced folder below, or point to your local rclone WebDAV bridge (http://127.0.0.1:8080).",
+            setupHint = "Proton Drive does not expose a direct public OAuth API yet. Sync the RemindMe folder with the Proton Drive app, or point to your local rclone WebDAV bridge (http://127.0.0.1:8080).",
             defaultUrlPlaceholder = "http://127.0.0.1:8080",
         ),
         CloudProviderSpec(
@@ -101,7 +101,7 @@ object CloudSyncConstants {
             category = CloudProviderCategory.PRIVACY,
             authKind = CloudAuthKind.BRIDGE_OR_FOLDER,
             shortDesc = "Zero-knowledge sync via MEGA synced folder or MEGAcmd / rclone WebDAV bridge.",
-            setupHint = "Run `mega-webdav /Remindme` locally (e.g. http://127.0.0.1:4443) or connect your local MEGA synced folder.",
+            setupHint = "Run `mega-webdav /Remindme` locally (e.g. http://127.0.0.1:4443) or sync the RemindMe folder with the MEGA app.",
             defaultUrlPlaceholder = "http://127.0.0.1:4443",
         ),
         CloudProviderSpec(
@@ -139,11 +139,11 @@ object CloudSyncConstants {
         ),
         CloudProviderSpec(
             id = CloudProviderId.LOCAL_FOLDER,
-            name = "Synced Folder (~/Remindme)",
+            name = "RemindMe folder",
             category = CloudProviderCategory.CUSTOM,
             authKind = CloudAuthKind.FOLDER,
-            shortDesc = "Write encrypted files directly into any cloud-synced folder on this device.",
-            setupHint = "Works with iCloud Drive, Proton Drive, MEGA, Google Drive, Dropbox, OneDrive, or Syncthing apps.",
+            shortDesc = "One file only RemindMe can read, in the RemindMe folder.",
+            setupHint = "Sync this folder with Syncthing, Google Drive, Dropbox, OneDrive or MEGA to move it between phones.",
         ),
     )
 

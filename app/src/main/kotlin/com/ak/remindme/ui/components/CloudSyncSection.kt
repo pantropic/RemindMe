@@ -71,14 +71,11 @@ import com.ak.remindme.sync.OAuthPkceManager
 fun CloudSyncSection(
     config: CloudSyncConfig,
     sessionSecret: String,
-    folderConnected: Boolean,
-    connectedFolderName: String?,
     isSyncing: Boolean,
     syncWarning: String?,
     syncError: String?,
     onConfigChange: (CloudSyncConfig) -> Unit,
     onSecretChange: (String) -> Unit,
-    onConnectFolder: () -> Unit,
     onStartOAuthSignIn: (CloudProviderId) -> Unit,
     onSyncNow: () -> Unit,
     onToast: (String) -> Unit,
@@ -151,19 +148,19 @@ fun CloudSyncSection(
 
                 when (spec.authKind) {
                     CloudAuthKind.FOLDER -> {
-                        OutlinedButton(onClick = onConnectFolder, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
-                            Icon(RemindMeIcons.Folder, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(if (folderConnected) "Connected: ${connectedFolderName ?: "Remindme"}" else "Connect synced folder")
-                        }
+                        Text(
+                            "Uses the RemindMe folder on this phone.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                        )
                     }
 
                     CloudAuthKind.BRIDGE_OR_FOLDER -> {
-                        OutlinedButton(onClick = onConnectFolder, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
-                            Icon(RemindMeIcons.Folder, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(if (folderConnected) "Connected folder: ${connectedFolderName ?: "Remindme"}" else "Connect local synced folder")
-                        }
+                        Text(
+                            "Leave the URL empty to use the RemindMe folder on this phone.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                        )
                         OutlinedTextField(
                             value = config.remoteUrl,
                             onValueChange = { onConfigChange(config.copy(remoteUrl = it)) },

@@ -19,9 +19,8 @@
 
 package com.ak.remindme.ui
 
-import android.os.Environment
-import android.provider.DocumentsContract
-import java.io.File
+import com.ak.remindme.ui.components.StorageBanner
+import androidx.compose.material3.FabPosition
 import com.ak.remindme.core.crypto.RecoveryKeyFiles
 import com.ak.remindme.ui.components.AlarmPermissionBanner
 import com.ak.remindme.ui.components.QuickAddButtons
@@ -122,8 +121,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
 
-private enum class PendingCreateKind { BACKUP_ZIP, VAULT_JSON, RECOVERY_KEY_JSON, MARKDOWN }
-private enum class PendingOpenKind { BACKUP_ZIP, VAULT_JSON, RECOVERY_KEY_JSON, NOTE_RECOVERY_KEY }
+private enum class PendingCreateKind { BACKUP_ZIP, MARKDOWN }
+private enum class PendingOpenKind { BACKUP_ZIP, NOTE_RECOVERY_KEY }
 
 @Composable
 fun RemindMeRoot(
@@ -152,8 +151,6 @@ fun RemindMeRoot(
     var pendingOpenKind by remember { mutableStateOf<PendingOpenKind?>(null) }
 
     var oauthProvider by rememberSaveable { mutableStateOf<String?>(null) }
-    var exportKeyDialog by remember { mutableStateOf(false) }
-    var importKeyText by remember { mutableStateOf<String?>(null) }
     var recoveryNote by remember { mutableStateOf<Note?>(null) }
     var recoveryKeyText by remember { mutableStateOf<String?>(null) }
 
@@ -218,12 +215,6 @@ fun RemindMeRoot(
         vm.showToast(if (granted) "Notifications enabled" else "Notification permission denied")
     }
 
-    val safFolderLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree(),
-    ) { uri: Uri? ->
-        if (uri != null) vm.connectSafFolder(uri)
-    }
-
     val createDocLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri: Uri? ->
@@ -244,8 +235,6 @@ fun RemindMeRoot(
                 if (ok) {
                     when (kind) {
                         PendingCreateKind.BACKUP_ZIP -> backupMeta?.let { vm.recordBackupExportSuccess(it) }
-                        PendingCreateKind.VAULT_JSON -> vm.showToast("Encrypted vault JSON exported")
-                        PendingCreateKind.RECOVERY_KEY_JSON -> vm.showToast("ML-KEM-768 recovery key exported")
                         PendingCreateKind.MARKDOWN -> vm.showToast("Markdown exported")
                         null -> Unit
                     }
@@ -274,8 +263,6 @@ fun RemindMeRoot(
                 result.onSuccess { (name, bytes) ->
                     when (kind) {
                         PendingOpenKind.BACKUP_ZIP -> vm.inspectImportZip(name, bytes)
-                        PendingOpenKind.VAULT_JSON -> vm.importVaultJson(String(bytes, StandardCharsets.UTF_8))
-                        PendingOpenKind.RECOVERY_KEY_JSON -> importKeyText = String(bytes, StandardCharsets.UTF_8)
                         PendingOpenKind.NOTE_RECOVERY_KEY -> recoveryKeyText = String(bytes, StandardCharsets.UTF_8)
                     }
                 }.onFailure { err ->
@@ -369,6 +356,7 @@ fun RemindMeRoot(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
+                floatingActionButtonPosition = FabPosition.Center,
                 floatingActionButton = {
                     if (!useRail && state.activeTab != AppTab.WIDGETS && !(state.activeTab == AppTab.NOTES && noteEditorOpen)) {
                         QuickAddButtons(onAddReminder = addReminder, onAddNote = addNote)
@@ -380,19 +368,19 @@ fun RemindMeRoot(
                             NavigationBarItem(
                                 selected = state.activeTab == AppTab.REMINDERS,
                                 onClick = { vm.selectTab(AppTab.REMINDERS) },
-                                icon = { Icon(RemindMeIcons.Alarm, contentDescription = null) },
+                                icon = { Icon(RemindMeIcons.Alarm, contentDescription = null, modifier = Modifier.size(30.dp)) },
                                 label = { Text("Reminders") },
                             )
                             NavigationBarItem(
                                 selected = state.activeTab == AppTab.NOTES,
                                 onClick = { vm.selectTab(AppTab.NOTES) },
-                                icon = { Icon(RemindMeIcons.Notes, contentDescription = null) },
+                                icon = { Icon(RemindMeIcons.Notes, contentDescription = null, modifier = Modifier.size(30.dp)) },
                                 label = { Text("Notes") },
                             )
                             NavigationBarItem(
                                 selected = state.activeTab == AppTab.WIDGETS,
                                 onClick = { vm.selectTab(AppTab.WIDGETS) },
-                                icon = { Icon(RemindMeIcons.Widgets, contentDescription = null) },
+                                icon = { Icon(RemindMeIcons.Widgets, contentDescription = null, modifier = Modifier.size(30.dp)) },
                                 label = { Text("Widgets") },
                             )
                         }
@@ -419,7 +407,12 @@ fun RemindMeRoot(
                                         color = MaterialTheme.colorScheme.primaryContainer,
                                         modifier = Modifier.size(44.dp),
                                     )
-                                    QuickAddButtons(onAddReminder = addReminder, onAddNote = addNote)
+                                    FloatingActionButton(onClick = addNote) {
+                                        Icon(RemindMeIcons.Notes, contentDescription = "Add note", modifier = Modifier.size(32.dp))
+                                    }
+                                    FloatingActionButton(onClick = addReminder) {
+                                        Icon(RemindMeIcons.Alarm, contentDescription = "Add reminder", modifier = Modifier.size(32.dp))
+                                    }
                                 }
                             },
                         ) {
@@ -427,19 +420,19 @@ fun RemindMeRoot(
                             NavigationRailItem(
                                 selected = state.activeTab == AppTab.REMINDERS,
                                 onClick = { vm.selectTab(AppTab.REMINDERS) },
-                                icon = { Icon(RemindMeIcons.Alarm, contentDescription = null) },
+                                icon = { Icon(RemindMeIcons.Alarm, contentDescription = null, modifier = Modifier.size(30.dp)) },
                                 label = { Text("Reminders") },
                             )
                             NavigationRailItem(
                                 selected = state.activeTab == AppTab.NOTES,
                                 onClick = { vm.selectTab(AppTab.NOTES) },
-                                icon = { Icon(RemindMeIcons.Notes, contentDescription = null) },
+                                icon = { Icon(RemindMeIcons.Notes, contentDescription = null, modifier = Modifier.size(30.dp)) },
                                 label = { Text("Notes") },
                             )
                             NavigationRailItem(
                                 selected = state.activeTab == AppTab.WIDGETS,
                                 onClick = { vm.selectTab(AppTab.WIDGETS) },
-                                icon = { Icon(RemindMeIcons.Widgets, contentDescription = null) },
+                                icon = { Icon(RemindMeIcons.Widgets, contentDescription = null, modifier = Modifier.size(30.dp)) },
                                 label = { Text("Widgets") },
                             )
                             Spacer(Modifier.weight(1f))
@@ -567,7 +560,6 @@ fun RemindMeRoot(
         if (showSettings) {
             SettingsSheet(
                 settings = state.settings,
-                vaultStatus = state.vaultStatus,
                 cloudSecret = state.cloudSecret,
                 isSyncing = state.isSyncing,
                 syncWarning = state.syncWarning,
@@ -575,27 +567,6 @@ fun RemindMeRoot(
                 onDismiss = { showSettings = false },
                 onUpdateSettings = vm::updateSettings,
                 onCloudSecretChange = vm::setCloudSecret,
-                onConnectSafFolder = { safFolderLauncher.launch(prepareRemindMeFolder()) },
-                onDisconnectSafFolder = vm::disconnectSafFolder,
-                onExportVaultJson = {
-                    scope.launch {
-                        val json = vm.buildVaultExportJson()
-                        launchSaveFile(
-                            PendingCreateKind.VAULT_JSON,
-                            "remindme-vault.enc.json",
-                            json.toByteArray(StandardCharsets.UTF_8),
-                        )
-                    }
-                },
-                onImportVaultJson = {
-                    pendingOpenKind = PendingOpenKind.VAULT_JSON
-                    openDocLauncher.launch(arrayOf("application/json", "*/*"))
-                },
-                onExportRecoveryKey = { exportKeyDialog = true },
-                onImportRecoveryKey = {
-                    pendingOpenKind = PendingOpenKind.RECOVERY_KEY_JSON
-                    openDocLauncher.launch(arrayOf("application/json", "*/*"))
-                },
                 onStartOAuthSignIn = { provider ->
                     runCatching {
                         oauthProvider = provider.name
@@ -626,38 +597,6 @@ fun RemindMeRoot(
                     }
                 },
                 onToast = { vm.showToast(it) },
-            )
-        }
-
-        if (exportKeyDialog) {
-            RecoveryPasswordDialog(
-                creating = true,
-                onDismiss = { exportKeyDialog = false },
-                onConfirm = { password ->
-                    exportKeyDialog = false
-                    scope.launch {
-                        runCatching { vm.buildRecoveryKeyExportJson(password) }
-                            .onSuccess { json ->
-                                launchSaveFile(
-                                    PendingCreateKind.RECOVERY_KEY_JSON,
-                                    "remindme-pqc-recovery-key.json",
-                                    json.toByteArray(StandardCharsets.UTF_8),
-                                )
-                            }
-                            .onFailure { vm.showToast(it.message ?: "Couldn't export the recovery key") }
-                    }
-                },
-            )
-        }
-
-        importKeyText?.let { text ->
-            RecoveryPasswordDialog(
-                creating = false,
-                onDismiss = { importKeyText = null },
-                onConfirm = { password ->
-                    importKeyText = null
-                    vm.importRecoveryKeyJson(text, password)
-                },
             )
         }
 
@@ -757,7 +696,7 @@ private fun RemindersScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 128.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -782,6 +721,7 @@ private fun RemindersScreen(
             }
         }
 
+        item { StorageBanner() }
         item { AlarmPermissionBanner() }
 
         items(headsUp, key = { "hu-${it.reminder.id}" }) { entry ->
@@ -881,9 +821,3 @@ private fun queryDisplayName(context: android.content.Context, uri: Uri): String
     }
 }.getOrNull()
 
-private fun prepareRemindMeFolder(): Uri {
-    runCatching {
-        File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "RemindMe").mkdirs()
-    }
-    return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents/RemindMe")
-}

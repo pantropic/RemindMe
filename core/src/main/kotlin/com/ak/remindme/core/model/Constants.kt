@@ -25,9 +25,9 @@ import kotlinx.serialization.Serializable
 object AppConstants {
     const val APP_ID = "com.ak.remindme"
     const val APP_AUTHOR = "pantropic"
-    const val APP_VERSION = "v2.3"
-    const val APP_VERSION_NAME = "2.3.0"
-    const val APP_VERSION_CODE = 23
+    const val APP_VERSION = "v2.4"
+    const val APP_VERSION_NAME = "2.4.0"
+    const val APP_VERSION_CODE = 24
 
     const val ABOUT_URL_LICENSE = "https://www.gnu.org/licenses/agpl-3.0.html"
     const val ABOUT_URL_SOURCE = "https://github.com/pantropic/RemindMe"

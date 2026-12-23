@@ -19,6 +19,8 @@
 
 package com.ak.remindme.data
 
+import com.ak.remindme.core.sync.AppFile
+import com.ak.remindme.core.sync.portable
 import com.ak.remindme.core.model.AppConstants
 import com.ak.remindme.core.model.RemindMeJson
 import com.ak.remindme.core.sync.SyncEnvelope
@@ -50,7 +52,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-enum class SyncTarget { FOLDER, CLOUD }
+enum class SyncTarget { CLOUD }
 
 class SyncPasswordRequiredException(val target: SyncTarget) :
     IllegalStateException("Enter your sync password to join this sync.")
@@ -73,7 +75,6 @@ object SyncEngine {
     private suspend fun transports(context: Context, vault: VaultStorage): List<Pair<SyncTarget, CloudSyncTransport>> {
         val config = SettingsRepository(context).getSnapshot().cloudSyncConfig
         return listOfNotNull(
-            vault.folderTransport()?.let { SyncTarget.FOLDER to it },
             config?.takeIf { it.enabled }?.let {
                 runCatching { SyncTarget.CLOUD to CloudSyncClient.buildTransport(context, it, vault) }.getOrNull()
             },
@@ -123,12 +124,29 @@ object SyncEngine {
             storeBlob(context, blob)
         }
     }
-    suspend fun syncFolder(context: Context): SyncResult? = mutex.withLock {
-        val vault = VaultStorage(context)
-        val transport = vault.folderTransport() ?: return@withLock null
-        run(context, vault, transport, SyncTarget.FOLDER, "folder:${vault.folderUri()}", migrateLegacyFolder = true)
-    }
+    suspend fun syncFolder(context: Context): SyncResult? = mutex.withLock { syncHomeFile(context) }
 
+    private suspend fun syncHomeFile(context: Context): SyncResult? = withContext(Dispatchers.IO) {
+        if (!HomeFolder.hasAccess(context)) return@withContext null
+        val store = AppStore(context)
+        val timeKey = longPreferencesKey("home_file_time")
+        val lastSyncAt = context.remindMeDataStore.data.first()[timeKey] ?: 0L
+        val startedAt = System.currentTimeMillis()
+        val remote = HomeFolder.file().takeIf { it.exists() }?.let { AppFile.open(it.readBytes()) }
+        var local = store.snapshot()
+        if (lastSyncAt == 0L && remote?.settings != null) {
+            local = local.copy(settings = local.settings?.copy(updatedAt = -1L))
+        }
+        val merged = if (remote == null) local else SyncMerge.merge(local, remote, lastSyncAt)
+        val before = store.snapshot()
+        store.update { current -> SyncMerge.merge(current, merged) }
+        val after = store.snapshot()
+        val changed = remote != after.copy(settings = after.settings?.portable())
+        if (changed) HomeFolder.write(AppFile.seal(after))
+        context.remindMeDataStore.edit { it[timeKey] = startedAt }
+        if (after != before) AppEffects.onDataChanged(context)
+        SyncResult(after, 0L, changed, null)
+    }
     suspend fun syncCloud(context: Context): SyncResult = mutex.withLock {
         val settingsRepo = SettingsRepository(context)
         val config = settingsRepo.getSnapshot().cloudSyncConfig ?: CloudSyncConfig()
@@ -136,9 +154,13 @@ object SyncEngine {
         val vault = VaultStorage(context)
         val usesFolder = config.provider == CloudProviderId.LOCAL_FOLDER ||
             (config.remoteUrl.isBlank() && config.provider in setOf(CloudProviderId.PROTON_DRIVE, CloudProviderId.MEGA))
+        if (usesFolder) {
+            val saved = syncHomeFile(context) ?: error("Allow file access so RemindMe can use its folder.")
+            return@withLock saved
+        }
         val transport = CloudSyncClient.buildTransport(context, config, vault)
         val target = "cloud:${config.provider.wireId}:${config.remoteUrl}:${config.username}:${config.remotePath}"
-        val result = run(context, vault, transport, SyncTarget.CLOUD, target, migrateLegacyFolder = usesFolder)
+        val result = run(context, vault, transport, SyncTarget.CLOUD, target)
         settingsRepo.update {
             it.copy(
                 cloudSyncConfig = (it.cloudSyncConfig ?: config).copy(
@@ -156,7 +178,6 @@ object SyncEngine {
         transport: CloudSyncTransport,
         kind: SyncTarget,
         target: String,
-        migrateLegacyFolder: Boolean,
     ): SyncResult = withContext(Dispatchers.IO) {
         val store = AppStore(context)
         val generationKey = longPreferencesKey("sync_generation_${target.hashCode()}")
@@ -169,21 +190,6 @@ object SyncEngine {
         if (foreignKey && prefs[timeKey] == null) throw SyncPasswordRequiredException(kind)
         var local = store.snapshot()
         val startedAt = System.currentTimeMillis()
-
-        if (migrateLegacyFolder && prefs[timeKey] == null) {
-            vault.readLegacyFolderVault()?.let { legacy ->
-                local = SyncMerge.merge(
-                    local,
-                    SyncSnapshot(
-                        reminders = legacy.reminders,
-                        notes = legacy.notes,
-                        noteLabels = legacy.noteLabels.orEmpty(),
-                        widgets = legacy.widgets,
-                        settings = legacy.settings ?: AppSettingsSnapshot(),
-                    ),
-                )
-            }
-        }
 
         val result = try {
             runSyncCycle(

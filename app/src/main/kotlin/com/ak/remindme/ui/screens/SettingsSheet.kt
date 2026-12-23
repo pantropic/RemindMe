@@ -85,7 +85,6 @@ import com.ak.remindme.core.model.ThemeMode
 import com.ak.remindme.core.model.normalizeSnoozePresets
 import com.ak.remindme.core.sync.CloudProviderId
 import com.ak.remindme.core.sync.CloudSyncConfig
-import com.ak.remindme.data.VaultStatus
 import com.ak.remindme.ui.components.CloudSyncSection
 import com.ak.remindme.ui.components.RemindMeIcons
 import com.ak.remindme.ui.theme.AppPalettes
@@ -94,7 +93,6 @@ import com.ak.remindme.ui.theme.AppPalettes
 @Composable
 fun SettingsSheet(
     settings: AppSettingsSnapshot,
-    vaultStatus: VaultStatus?,
     cloudSecret: String,
     isSyncing: Boolean,
     syncWarning: String?,
@@ -102,12 +100,6 @@ fun SettingsSheet(
     onDismiss: () -> Unit,
     onUpdateSettings: (AppSettingsSnapshot) -> Unit,
     onCloudSecretChange: (String) -> Unit,
-    onConnectSafFolder: () -> Unit,
-    onDisconnectSafFolder: () -> Unit,
-    onExportVaultJson: () -> Unit,
-    onImportVaultJson: () -> Unit,
-    onExportRecoveryKey: () -> Unit,
-    onImportRecoveryKey: () -> Unit,
     onStartOAuthSignIn: (CloudProviderId) -> Unit,
     onSyncNow: () -> Unit,
     onOpenBackupExport: () -> Unit,
@@ -120,7 +112,6 @@ fun SettingsSheet(
     val cs = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var newSnoozeInput by remember { mutableStateOf("") }
-    var showVaultFiles by remember { mutableStateOf(false) }
 
     val hasNotifPerm = AlarmNotificationHelper.hasPostNotificationsPermission(context)
     val canExact = AlarmScheduler.canScheduleExactAlarms(context)
@@ -411,69 +402,15 @@ fun SettingsSheet(
                 CloudSyncSection(
                     config = settings.cloudSyncConfig ?: CloudSyncConfig(),
                     sessionSecret = cloudSecret,
-                    folderConnected = vaultStatus?.folderConnected == true,
-                    connectedFolderName = vaultStatus?.connectedParentName,
                     isSyncing = isSyncing,
                     syncWarning = syncWarning,
                     syncError = syncError,
                     onConfigChange = { cfg: CloudSyncConfig -> onUpdateSettings(settings.copy(cloudSyncConfig = cfg)) },
                     onSecretChange = onCloudSecretChange,
-                    onConnectFolder = onConnectSafFolder,
                     onStartOAuthSignIn = onStartOAuthSignIn,
                     onSyncNow = onSyncNow,
                     onToast = onToast,
                 )
-            }
-
-            SettingsSection("RemindMe folder") {
-                vaultStatus?.let { st ->
-                    Text(
-                        text = "${st.algorithm}\nFingerprint: ${st.fingerprint}\n" +
-                            (if (st.folderConnected) "Connected folder: ${st.connectedParentName ?: st.folderName}" else "No sync folder connected") +
-                            (st.lastSyncedAt?.let { "\nLast synced: ${parseMillisToDeviceTimeFormat(it)}" } ?: ""),
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        color = cs.onSurfaceVariant,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onConnectSafFolder, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                        Icon(RemindMeIcons.Folder, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (vaultStatus?.folderConnected == true) "Change folder" else "Connect folder")
-                    }
-                    if (vaultStatus?.folderConnected == true) {
-                        OutlinedButton(onClick = onDisconnectSafFolder, shape = CircleShape) {
-                            Text("Disconnect")
-                        }
-                    }
-                }
-                vaultStatus?.let { st ->
-                    TextButton(onClick = { showVaultFiles = !showVaultFiles }) {
-                        Text(if (showVaultFiles) "Hide file tree (${st.fileCount})" else "Inspect file tree (${st.fileCount})")
-                    }
-                    if (showVaultFiles) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = cs.surfaceContainerHigh,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                st.files.forEach { file ->
-                                    Text(
-                                        text = "RemindMe/$file",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onExportVaultJson, shape = CircleShape) { Text("Export vault .json") }
-                    OutlinedButton(onClick = onImportVaultJson, shape = CircleShape) { Text("Import vault .json") }
-                    OutlinedButton(onClick = onExportRecoveryKey, shape = CircleShape) { Text("Export recovery key") }
-                    OutlinedButton(onClick = onImportRecoveryKey, shape = CircleShape) { Text("Import recovery key") }
-                }
             }
 
             HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))

@@ -71,7 +71,7 @@ object CloudSyncClient {
         val name = CloudSyncConstants.getSpec(config.provider).name
         CloudSecretStore.migrateLegacy(context, config)
 
-        suspend fun folder() = vault.folderTransport() ?: throw IllegalArgumentException("Connect a sync folder first.")
+        fun folder(): CloudSyncTransport = throw IllegalStateException("This option uses the RemindMe folder on this phone.")
         suspend fun secret() = CloudSecretStore.load(context, CloudSecretStore.binding(config))
         suspend fun token() = (OAuthPkceManager.freshAccessToken(context, config.provider) ?: secret().trim())
             .ifEmpty { throw IllegalArgumentException("Sign in or paste your $name access token.") }

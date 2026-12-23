@@ -46,7 +46,6 @@ import com.ak.remindme.core.sync.CloudSyncConfig
 import com.ak.remindme.data.NoteRepository
 import com.ak.remindme.data.ReminderRepository
 import com.ak.remindme.data.SettingsRepository
-import com.ak.remindme.data.VaultStatus
 import com.ak.remindme.data.VaultStorage
 import com.ak.remindme.data.WidgetRepository
 import com.ak.remindme.sync.CloudSecretStore
@@ -97,7 +96,6 @@ data class RemindMeUiState(
     val unlockedNotes: Map<String, Note> = emptyMap(),
     val widgets: List<HomeWidgetConfig> = emptyList(),
     val settings: AppSettingsSnapshot = AppSettingsSnapshot(),
-    val vaultStatus: VaultStatus? = null,
     val cloudSecret: String = "",
     val isSyncing: Boolean = false,
     val syncWarning: String? = null,
@@ -125,7 +123,6 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
     private val noteWrites = Mutex()
     private var pendingNoteWrites = 0
     private var secretBinding: String? = null
-    private var lastFolderSync: Long? = null
 
     init {
         loadAll()
@@ -174,7 +171,6 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
             val secret = CloudSecretStore.load(context, binding)
             _state.update { it.copy(cloudSecret = secret) }
         }
-        if (_state.value.vaultStatus == null) refreshVaultStatus()
     }
 
     private fun dropStaleSessions(notes: List<Note>) {
@@ -183,11 +179,6 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
             val stored = notes.firstOrNull { it.id == id }
             if (stored?.lockedEnvelope?.contentCiphertext != open.lockedEnvelope?.contentCiphertext) wipeUnlockedNote(id)
         }
-    }
-
-    private suspend fun refreshVaultStatus() {
-        val status = vaultStorage.getStatus(lastFolderSync)
-        _state.update { it.copy(vaultStatus = status) }
     }
 
     private fun launchChange(block: suspend () -> Unit) {
@@ -205,11 +196,9 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runCatching { SyncEngine.syncFolder(context) }
                 .onSuccess { result ->
-                    if (result != null) lastFolderSync = System.currentTimeMillis()
                     result?.warning?.let { warning -> _state.update { it.copy(syncWarning = warning) } }
                 }
                 .onFailure { e -> if (!askForPassword(e)) showToast("Folder sync failed: ${e.message}") }
-            refreshVaultStatus()
             SyncWorker.requestSoon(context)
         }
     }
@@ -241,16 +230,10 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
                     showToast("Password saved. Use it to connect your other devices.")
                 } else {
                     SyncEngine.join(context, prompt.target, password)
-                    if (prompt.target == SyncTarget.FOLDER) {
-                        SyncEngine.syncFolder(context)
-                        lastFolderSync = System.currentTimeMillis()
-                    } else {
-                        SyncEngine.syncCloud(context)
-                    }
+                    SyncEngine.syncCloud(context)
                     dismissSyncPrompt()
                     showToast("Connected. This device is now in sync.")
                 }
-                refreshVaultStatus()
             } catch (e: Exception) {
                 if (!askForPassword(e)) {
                     _state.update { it.copy(syncPrompt = prompt.copy(busy = false, error = e.message ?: "That didn't work.")) }
@@ -579,74 +562,6 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
         )
     }
 
-    fun connectSafFolder(treeUri: Uri) {
-        viewModelScope.launch {
-            try {
-                val label = vaultStorage.connectFolderUri(treeUri)
-                val result = SyncEngine.syncFolder(context)
-                lastFolderSync = System.currentTimeMillis()
-                showToast(result?.warning ?: "Syncing with Remindme/ in $label")
-                offerPassword(SyncTarget.FOLDER)
-            } catch (e: Exception) {
-                if (!askForPassword(e)) showToast("Couldn't sync with that folder: ${e.message}")
-            }
-            refreshVaultStatus()
-        }
-    }
-
-    fun disconnectSafFolder() {
-        viewModelScope.launch {
-            vaultStorage.disconnectFolder()
-            lastFolderSync = null
-            refreshVaultStatus()
-            showToast("Disconnected the sync folder. Its files were left in place.")
-        }
-    }
-
-    suspend fun buildVaultExportJson(): String {
-        val kp = vaultStorage.getOrCreateKeypair()
-        return SyncCrypto.seal(store.snapshot(), kp, 0L)
-    }
-
-    fun importVaultJson(rawJson: String) {
-        viewModelScope.launch {
-            try {
-                val restored = if (SyncCrypto.looksLikeSyncFile(rawJson)) {
-                    SyncCrypto.open(rawJson, vaultStorage.getOrCreateKeypair()).first
-                } else {
-                    val data = vaultStorage.decryptVaultBundle(rawJson)
-                    SyncSnapshot(
-                        reminders = data.reminders,
-                        notes = data.notes,
-                        noteLabels = data.noteLabels.orEmpty(),
-                        widgets = data.widgets,
-                        settings = data.settings,
-                    )
-                }
-                applyRestored(restored)
-                showToast("Imported ${restored.reminders.size} reminders and ${restored.notes.size} notes")
-            } catch (e: Exception) {
-                showToast("Vault import failed: ${e.message}")
-            }
-        }
-    }
-
-    suspend fun buildRecoveryKeyExportJson(password: String): String = withContext(Dispatchers.Default) {
-        vaultStorage.exportRecoveryKey(password.toCharArray())
-    }
-
-    fun importRecoveryKeyJson(rawJson: String, password: String) {
-        viewModelScope.launch {
-            try {
-                val kp = vaultStorage.importRecoveryKey(rawJson, password.toCharArray())
-                showToast("Imported ML-KEM-768 recovery key (${kp.fingerprint})")
-                onForeground()
-            } catch (e: Exception) {
-                showToast("Recovery key import failed: ${e.message}")
-            }
-        }
-    }
-
     suspend fun createBackupZip(password: String?, advancedMode: Boolean): Result<CreatedBackupZip> = runCatching {
         require(!password.isNullOrEmpty()) { "Backups need a password." }
         val data = store.snapshot()
@@ -745,7 +660,6 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
         relockAll()
         store.update { current -> SyncMerge.asRestore(current, restored) }
         AppEffects.onUserChange(context)
-        refreshVaultStatus()
     }
 
     fun runCloudSync() {
