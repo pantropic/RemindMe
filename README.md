@@ -5,7 +5,7 @@
 <h1 align="center">Remind Me!</h1>
 
 <p align="center">
-  Reminders that ring like alarms, and notes you can lock, in one Android app.
+  An Android reminder and notes app: reminders ring like alarms, notes lock with XChaCha20-Poly1305, and both sync between phones, end-to-end encrypted.
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 
 ## Overview
 
-**Remind Me!** (`v2.4`, `com.ak.remindme`) is a native **Kotlin + Jetpack Compose** Android app with **Material 3** tonal palettes, Light / Dark grey / AMOLED surfaces, **Jetpack Glance** home-screen widgets, a one app-format data file in your **`RemindMe/`** folder, `.zip` backups, and end-to-end encrypted cloud sync.
+**Remind Me!** (`v2.4.1`, `com.ak.remindme`) is a native **Kotlin + Jetpack Compose** Android app with **Material 3** tonal palettes, Light / Dark grey / AMOLED surfaces, **Jetpack Glance** home-screen widgets, an app-format data file in your **`RemindMe/`** folder, `.zip` backups, and end-to-end encrypted cloud sync.
 
 Copyright (C) 2026 **pantropic**. Fork of [RemindMe by VishnuSanal](https://github.com/VishnuSanal/RemindMe), originally licensed under the GNU General Public License v3.0.
 
@@ -34,7 +34,7 @@ Copyright (C) 2026 **pantropic**. Fork of [RemindMe by VishnuSanal](https://gith
 - **Encrypted On-Device Storage**: Reminders, notes, labels, settings and widget settings are stored with AES-256-GCM, using a key held by the Android Keystore.
 - **`.zip` Backup**: Every new archive is encrypted with a password. Unprotected archives made by earlier versions can still be restored, but anyone can read them. The embedded SHA-256 detects damage, not deliberate tampering.
 - **5 Customizable Glance Widgets**: **Today's Reminders**, **This Week's Reminders**, **Reminders & Notes**, **Next Alarm Timer** (`Xd Yh` beyond 24 hours; live `RemoteViews` `Chronometer` countdown under 24 hours), and **Pinned Note** — with 8 expressive shapes, 4 designs, 8 colors, 4 theme modes, live preview, and launcher pinning.
-- **Cloud Providers**: Nextcloud, Proton Drive, MEGA, Google Drive, Dropbox, OneDrive, custom WebDAV and local folder, with HTTPS required (`http://` only for loopback bridges). Google Drive has no conditional upload, so simultaneous syncs there are reconciled on the next run.
+- **Cloud Providers**: Nextcloud, Google Drive, Dropbox, OneDrive, custom WebDAV and local folder, plus Proton Drive and MEGA through their synced folder or a local WebDAV bridge, with HTTPS required (`http://` only for loopback bridges). Google Drive has no conditional upload, so simultaneous syncs there are reconciled on the next run.
 - **Adaptive Layout & First-Run Choice**: Bottom `NavigationBar` on phones, `NavigationRail` on tablets/foldables, first-run tab/theme/Cloud Sync chooser, and an **About** screen (reachable from Settings) displaying source, upstream attribution, and the bundled verbatim AGPL-3.0 license.
 
 ## Project Structure
