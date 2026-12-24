@@ -1,5 +1,3 @@
-<picture><source media="(prefers-color-scheme: light)" srcset="assets/banner-day.svg"><img src="assets/banner.svg" width="100%" alt="Remind Me!: reminders that ring like alarms, locked notes and sync"></picture>
-
 <p align="center">
   <img src="assets/icon.png" width="120" height="120" alt="Remind Me! icon" />
 </p>
