@@ -31,16 +31,13 @@ android {
         applicationId = "com.ak.remindme"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "2.4.0"
+        versionCode = 25
+        versionName = "2.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         manifestPlaceholders["appAuthRedirectScheme"] = "com.ak.remindme"
-        val googleClient = oauthClientId("oauth.google.clientId").removeSuffix(".apps.googleusercontent.com")
-        manifestPlaceholders["googleRedirectScheme"] = "com.googleusercontent.apps.${googleClient.ifEmpty { "unconfigured" }}"
 
-        buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"${oauthClientId("oauth.google.clientId")}\"")
         buildConfigField("String", "DROPBOX_OAUTH_CLIENT_ID", "\"${oauthClientId("oauth.dropbox.clientId")}\"")
         buildConfigField("String", "ONEDRIVE_OAUTH_CLIENT_ID", "\"${oauthClientId("oauth.onedrive.clientId")}\"")
     }
@@ -126,6 +123,7 @@ dependencies {
 
     implementation(libs.okhttp)
     implementation(libs.appauth)
+    implementation(libs.play.services.auth)
     implementation(libs.bouncycastle.bcprov)
     implementation(libs.tink)
 

@@ -20,6 +20,7 @@
 package com.ak.remindme.core.model
 
 import com.ak.remindme.core.sync.CloudSyncConfig
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -48,7 +49,9 @@ data class AppSettingsSnapshot(
     val snoozePresets: List<Int> = AppConstants.DEFAULT_SNOOZE_PRESETS_MIN,
     val defaultStartTab: DefaultStartTab = DefaultStartTab.REMINDERS,
     val noteColorMode: NoteColorMode = NoteColorMode.UNIFIED,
-    val noteViewMode: NoteViewMode = NoteViewMode.GRID,
+    @SerialName("notesLayout")
+    val noteViewMode: NoteViewMode = NoteViewMode.LIST,
+    val addButtonSide: AddButtonSide = AddButtonSide.RIGHT,
     val lockedNoteAccent: LockedNoteAccent = LockedNoteAccent.ROSE,
     val cloudSyncConfig: CloudSyncConfig? = null,
     val updatedAt: Long = 0L,

@@ -178,7 +178,7 @@ fun BackupModal(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Advanced password mode", style = MaterialTheme.typography.titleSmall)
                                     Text(
-                                        "Allows longer passphrases (at least 8 characters).",
+                                        "At least 8 characters.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = cs.onSurfaceVariant,
                                     )

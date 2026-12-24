@@ -338,11 +338,6 @@ fun NotesScreen(
                         if (query.isNotBlank()) "No notes match “$query”" else "No notes here yet",
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Text(
-                        "Capture checklists, rich text, code snippets, or sketches in full screen.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cs.onSurfaceVariant,
-                    )
                     if (filter == NotesFilter.All && query.isBlank()) {
                         Button(onClick = { onCreateNote(NoteBlockType.PARAGRAPH, "") }, shape = CircleShape) {
                             Icon(RemindMeIcons.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -357,7 +352,7 @@ fun NotesScreen(
                 columns = GridCells.Adaptive(minSize = 165.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 100.dp),
+                contentPadding = PaddingValues(bottom = 168.dp),
                 modifier = Modifier.weight(1f),
             ) {
                 items(filtered, key = { it.id }) { note ->
@@ -384,7 +379,7 @@ fun NotesScreen(
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 100.dp),
+                contentPadding = PaddingValues(bottom = 168.dp),
                 modifier = Modifier.weight(1f),
             ) {
                 items(filtered, key = { it.id }) { note ->

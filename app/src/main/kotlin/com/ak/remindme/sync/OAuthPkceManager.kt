@@ -38,17 +38,9 @@ import kotlin.coroutines.suspendCoroutine
 object OAuthPkceManager {
     private const val REDIRECT_URI = "com.ak.remindme:/oauth2redirect"
 
-    private fun redirectUriFor(provider: CloudProviderId): String =
-        if (provider == CloudProviderId.GOOGLE_DRIVE) {
-            "com.googleusercontent.apps.${clientIdFor(provider).removeSuffix(".apps.googleusercontent.com")}:/oauth2redirect"
-        } else {
-            REDIRECT_URI
-        }
-
     private fun stateKey(provider: CloudProviderId) = "oauth|${provider.wireId}"
 
     fun clientIdFor(provider: CloudProviderId): String = when (provider) {
-        CloudProviderId.GOOGLE_DRIVE -> BuildConfig.GOOGLE_OAUTH_CLIENT_ID
         CloudProviderId.DROPBOX -> BuildConfig.DROPBOX_OAUTH_CLIENT_ID
         CloudProviderId.ONEDRIVE -> BuildConfig.ONEDRIVE_OAUTH_CLIENT_ID
         else -> ""
@@ -57,10 +49,6 @@ object OAuthPkceManager {
     fun isOAuthConfigured(provider: CloudProviderId): Boolean = clientIdFor(provider).isNotEmpty()
 
     private fun serviceConfigFor(provider: CloudProviderId): AuthorizationServiceConfiguration = when (provider) {
-        CloudProviderId.GOOGLE_DRIVE -> AuthorizationServiceConfiguration(
-            Uri.parse("https://accounts.google.com/o/oauth2/v2/auth"),
-            Uri.parse("https://oauth2.googleapis.com/token"),
-        )
         CloudProviderId.DROPBOX -> AuthorizationServiceConfiguration(
             Uri.parse("https://www.dropbox.com/oauth2/authorize"),
             Uri.parse("https://api.dropboxapi.com/oauth2/token"),
@@ -73,7 +61,6 @@ object OAuthPkceManager {
     }
 
     private fun scopesFor(provider: CloudProviderId): List<String> = when (provider) {
-        CloudProviderId.GOOGLE_DRIVE -> listOf("https://www.googleapis.com/auth/drive.appdata")
         CloudProviderId.DROPBOX -> listOf("files.content.write", "files.content.read")
         CloudProviderId.ONEDRIVE -> listOf("Files.ReadWrite.AppFolder", "offline_access")
         else -> emptyList()
@@ -86,7 +73,7 @@ object OAuthPkceManager {
             serviceConfigFor(provider),
             clientId,
             ResponseTypeValues.CODE,
-            Uri.parse(redirectUriFor(provider)),
+            Uri.parse(REDIRECT_URI),
         ).setScopes(scopesFor(provider))
         if (provider == CloudProviderId.DROPBOX) builder.setAdditionalParameters(mapOf("token_access_type" to "offline"))
         return AuthorizationService(context.applicationContext).getAuthorizationRequestIntent(builder.build())

@@ -387,7 +387,6 @@ private fun PinToggle(checked: Boolean, glow: Boolean, onCheckedChange: (Boolean
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Keep in notifications", style = MaterialTheme.typography.titleSmall)
-                Text("Stays pinned with a countdown until it is due", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
             Switch(checked = checked, onCheckedChange = onCheckedChange)
         }

@@ -3,6 +3,5 @@
 
 # Optional OAuth 2.0 PKCE client IDs for Cloud Sync.
 # When left blank, the OAuth sign-in button is hidden and pasted bearer-token sync remains available.
-oauth.google.clientId=
 oauth.dropbox.clientId=
 oauth.onedrive.clientId=

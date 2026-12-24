@@ -123,12 +123,6 @@ fun FirstRunChooserScreen(
                         color = cs.onBackground,
                         textAlign = TextAlign.Center,
                     )
-                    Text(
-                        text = "Choose which tab opens first whenever you launch the app. You can change this anytime in Settings.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = cs.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -235,20 +229,6 @@ fun FirstRunChooserScreen(
                         }
                         Switch(checked = cloudSyncEnabled, onCheckedChange = { cloudSyncEnabled = it })
                     }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(RemindMeIcons.Lock, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                    Text(
-                        text = "Sync files and locked notes use XChaCha20-Poly1305 & ML-KEM-768",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cs.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
                 }
 
                 Button(

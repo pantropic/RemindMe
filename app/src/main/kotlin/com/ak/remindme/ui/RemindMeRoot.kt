@@ -24,6 +24,7 @@ import androidx.compose.material3.FabPosition
 import com.ak.remindme.core.crypto.RecoveryKeyFiles
 import com.ak.remindme.ui.components.AlarmPermissionBanner
 import com.ak.remindme.ui.components.QuickAddButtons
+import com.ak.remindme.core.model.AddButtonSide
 import com.ak.remindme.core.model.NoteBlockType
 import com.ak.remindme.ui.components.RecoveryPasswordDialog
 import com.ak.remindme.ui.components.SyncPasswordDialog
@@ -43,6 +44,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -101,6 +103,7 @@ import com.ak.remindme.core.logic.noteToMarkdown
 import com.ak.remindme.core.logic.notesToMarkdownBundle
 import com.ak.remindme.core.logic.toMarkdownFilename
 import com.ak.remindme.core.model.Reminder
+import com.ak.remindme.sync.GoogleDriveAuth
 import com.ak.remindme.sync.OAuthPkceManager
 import com.ak.remindme.ui.components.HeadsUpBanner
 import com.ak.remindme.ui.components.RemindMeIcons
@@ -272,6 +275,36 @@ fun RemindMeRoot(
         }
     }
 
+    val googleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { res ->
+        scope.launch {
+            try {
+                GoogleDriveAuth.finish(context, res.data)
+                vm.showToast("Google Drive connected")
+            } catch (e: Exception) {
+                vm.showToast(e.message ?: "Google sign-in failed")
+            }
+        }
+    }
+
+    fun connectGoogleDrive() {
+        scope.launch {
+            try {
+                val result = GoogleDriveAuth.authorize(context)
+                val consent = result.pendingIntent
+                if (result.hasResolution() && consent != null) {
+                    googleLauncher.launch(IntentSenderRequest.Builder(consent.intentSender).build())
+                } else {
+                    GoogleDriveAuth.link(context)
+                    vm.showToast("Google Drive connected")
+                }
+            } catch (e: Exception) {
+                vm.showToast(e.message ?: "Google sign-in failed")
+            }
+        }
+    }
+
     val oauthLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { res ->
@@ -356,7 +389,7 @@ fun RemindMeRoot(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
-                floatingActionButtonPosition = FabPosition.Center,
+                floatingActionButtonPosition = if (state.settings.addButtonSide == AddButtonSide.LEFT) FabPosition.Start else FabPosition.End,
                 floatingActionButton = {
                     if (!useRail && state.activeTab != AppTab.WIDGETS && !(state.activeTab == AppTab.NOTES && noteEditorOpen)) {
                         QuickAddButtons(onAddReminder = addReminder, onAddNote = addNote)
@@ -368,19 +401,19 @@ fun RemindMeRoot(
                             NavigationBarItem(
                                 selected = state.activeTab == AppTab.REMINDERS,
                                 onClick = { vm.selectTab(AppTab.REMINDERS) },
-                                icon = { Icon(RemindMeIcons.Alarm, contentDescription = null, modifier = Modifier.size(30.dp)) },
+                                icon = { Icon(RemindMeIcons.Alarm, contentDescription = null, modifier = Modifier.size(26.dp)) },
                                 label = { Text("Reminders") },
                             )
                             NavigationBarItem(
                                 selected = state.activeTab == AppTab.NOTES,
                                 onClick = { vm.selectTab(AppTab.NOTES) },
-                                icon = { Icon(RemindMeIcons.Notes, contentDescription = null, modifier = Modifier.size(30.dp)) },
+                                icon = { Icon(RemindMeIcons.Notes, contentDescription = null, modifier = Modifier.size(26.dp)) },
                                 label = { Text("Notes") },
                             )
                             NavigationBarItem(
                                 selected = state.activeTab == AppTab.WIDGETS,
                                 onClick = { vm.selectTab(AppTab.WIDGETS) },
-                                icon = { Icon(RemindMeIcons.Widgets, contentDescription = null, modifier = Modifier.size(30.dp)) },
+                                icon = { Icon(RemindMeIcons.Widgets, contentDescription = null, modifier = Modifier.size(26.dp)) },
                                 label = { Text("Widgets") },
                             )
                         }
@@ -408,10 +441,10 @@ fun RemindMeRoot(
                                         modifier = Modifier.size(44.dp),
                                     )
                                     FloatingActionButton(onClick = addNote) {
-                                        Icon(RemindMeIcons.Notes, contentDescription = "Add note", modifier = Modifier.size(32.dp))
+                                        Icon(RemindMeIcons.Notes, contentDescription = "Add note", modifier = Modifier.size(28.dp))
                                     }
                                     FloatingActionButton(onClick = addReminder) {
-                                        Icon(RemindMeIcons.Alarm, contentDescription = "Add reminder", modifier = Modifier.size(32.dp))
+                                        Icon(RemindMeIcons.Alarm, contentDescription = "Add reminder", modifier = Modifier.size(28.dp))
                                     }
                                 }
                             },
@@ -420,19 +453,19 @@ fun RemindMeRoot(
                             NavigationRailItem(
                                 selected = state.activeTab == AppTab.REMINDERS,
                                 onClick = { vm.selectTab(AppTab.REMINDERS) },
-                                icon = { Icon(RemindMeIcons.Alarm, contentDescription = null, modifier = Modifier.size(30.dp)) },
+                                icon = { Icon(RemindMeIcons.Alarm, contentDescription = null, modifier = Modifier.size(26.dp)) },
                                 label = { Text("Reminders") },
                             )
                             NavigationRailItem(
                                 selected = state.activeTab == AppTab.NOTES,
                                 onClick = { vm.selectTab(AppTab.NOTES) },
-                                icon = { Icon(RemindMeIcons.Notes, contentDescription = null, modifier = Modifier.size(30.dp)) },
+                                icon = { Icon(RemindMeIcons.Notes, contentDescription = null, modifier = Modifier.size(26.dp)) },
                                 label = { Text("Notes") },
                             )
                             NavigationRailItem(
                                 selected = state.activeTab == AppTab.WIDGETS,
                                 onClick = { vm.selectTab(AppTab.WIDGETS) },
-                                icon = { Icon(RemindMeIcons.Widgets, contentDescription = null, modifier = Modifier.size(30.dp)) },
+                                icon = { Icon(RemindMeIcons.Widgets, contentDescription = null, modifier = Modifier.size(26.dp)) },
                                 label = { Text("Widgets") },
                             )
                             Spacer(Modifier.weight(1f))
@@ -568,7 +601,7 @@ fun RemindMeRoot(
                 onUpdateSettings = vm::updateSettings,
                 onCloudSecretChange = vm::setCloudSecret,
                 onStartOAuthSignIn = { provider ->
-                    runCatching {
+                    if (provider == CloudProviderId.GOOGLE_DRIVE) connectGoogleDrive() else runCatching {
                         oauthProvider = provider.name
                         val intent = OAuthPkceManager.buildAuthIntent(context, provider)
                         oauthLauncher.launch(intent)
@@ -773,11 +806,6 @@ private fun RemindersScreen(
                     ) {
                         Icon(RemindMeIcons.Bell, contentDescription = null, tint = cs.primary, modifier = Modifier.size(36.dp))
                         Text("No reminders yet", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Tap + to schedule your first alarm or recurring reminder.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cs.onSurfaceVariant,
-                        )
                     }
                 }
             }

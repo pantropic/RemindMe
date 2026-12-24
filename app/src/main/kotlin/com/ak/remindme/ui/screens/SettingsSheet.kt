@@ -72,6 +72,7 @@ import com.ak.remindme.alarm.AlarmNotificationHelper
 import com.ak.remindme.alarm.AlarmScheduler
 import com.ak.remindme.core.logic.parseMillisToDeviceTimeFormat
 import com.ak.remindme.core.logic.formatSnoozeMinutes
+import com.ak.remindme.core.model.AddButtonSide
 import com.ak.remindme.core.model.AlarmSoundId
 import com.ak.remindme.core.model.AppConstants
 import com.ak.remindme.core.model.AppSettingsSnapshot
@@ -139,6 +140,17 @@ fun SettingsSheet(
                             label = if (tab == DefaultStartTab.REMINDERS) "Reminders" else "Notes",
                             selected = settings.defaultStartTab == tab,
                             onClick = { onUpdateSettings(settings.copy(defaultStartTab = tab)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Text("Add buttons side", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AddButtonSide.entries.forEach { side ->
+                        ChoiceChip(
+                            label = side.name.lowercase().replaceFirstChar { it.uppercase() },
+                            selected = settings.addButtonSide == side,
+                            onClick = { onUpdateSettings(settings.copy(addButtonSide = side)) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -379,11 +391,6 @@ fun SettingsSheet(
             }
 
             SettingsSection("Encrypted Backup (.zip)") {
-                Text(
-                    "Export an opaque, shard-encrypted archive with SHA-256 damage check, or restore from one.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = cs.onSurfaceVariant,
-                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onOpenBackupExport, shape = CircleShape, modifier = Modifier.weight(1f)) {
                         Icon(RemindMeIcons.Download, contentDescription = null, modifier = Modifier.size(16.dp))

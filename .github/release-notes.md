@@ -1,14 +1,9 @@
-## What's new in v2.4.0
+## What's new in v2.4.1
 
-- Bigger **Add note** and **Add reminder** buttons, side by side at the bottom of both tabs.
-- New Material 3 app icon, themed icon and notification icon.
-- Reminders, notes and locked notes now save automatically to `RemindMe/remindme.rmdata` in the phone's home folder, in a format only RemindMe reads.
-- The folder settings, including vault and recovery key export/import buttons, are gone. There is nothing to set up.
+- The **Add note** and **Add reminder** buttons are stacked in the bottom corner again, slightly bigger than the original.
+- New setting to put them on the left or right: Settings, Startup & Navigation.
+- Notes now show as a list by default. If you prefer the grid, pick it again once.
+- Google Drive uses **Sign in with Google** instead of pasted tokens. It works once the app's signing key is registered with Google.
+- Less explanatory text on screen.
 
-## After updating
-
-- Tap **Allow** on the card in the Reminders tab so the app can use its folder.
-- Your data carries over. Once `RemindMe/remindme.rmdata` appears, an old `Documents/RemindMe` folder can be deleted.
-- The file format keeps other apps from reading your data, but its key is part of the public source code. Locked notes stay protected by your password.
-
-Install `RemindMe-v2.4.0.apk` over your current version.
+Install `RemindMe-v2.4.1.apk` over your current version.

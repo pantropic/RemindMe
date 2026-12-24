@@ -88,7 +88,7 @@ object CloudSyncClient {
                     throw IllegalArgumentException("Enter your $name WebDAV server URL first.")
                 }
             }
-            CloudProviderId.GOOGLE_DRIVE -> googleDrive(token(), DeviceId.get(context))
+            CloudProviderId.GOOGLE_DRIVE -> googleDrive(GoogleDriveAuth.token(context), DeviceId.get(context))
             CloudProviderId.DROPBOX -> dropbox(token(), path)
             CloudProviderId.ONEDRIVE -> oneDrive(token(), path)
         }

@@ -212,8 +212,8 @@ fun NoteLockDialog(
                         } else {
                             "Enter your password to lock this note."
                         }
-                        LockModalMode.UNLOCK -> "Enter the password to decrypt this note in memory. Edits will be re-encrypted with fresh nonces."
-                        LockModalMode.REMOVE -> "Enter the current password to permanently decrypt and remove protection."
+                        LockModalMode.UNLOCK -> "Enter your password."
+                        LockModalMode.REMOVE -> "Enter your password to remove the lock."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant,
@@ -263,13 +263,6 @@ fun NoteLockDialog(
 
                 if (mode == LockModalMode.UNLOCK && onForgotPassword != null) {
                     TextButton(onClick = onForgotPassword) { Text("Forgot password? Use recovery key") }
-                }
-
-                Surface(shape = RoundedCornerShape(16.dp), color = cs.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(RemindMeIcons.Shield, contentDescription = null, tint = cs.primary, modifier = Modifier.size(16.dp))
-                        Text("XChaCha20-Poly1305 · ML-KEM-768 post-quantum KEM", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-                    }
                 }
 
                 error?.let {

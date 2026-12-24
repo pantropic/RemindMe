@@ -92,7 +92,7 @@ object CloudSyncConstants {
             category = CloudProviderCategory.PRIVACY,
             authKind = CloudAuthKind.BRIDGE_OR_FOLDER,
             shortDesc = "End-to-end private sync via Proton Drive folder or local rclone WebDAV bridge.",
-            setupHint = "Proton Drive does not expose a direct public OAuth API yet. Sync the RemindMe folder with the Proton Drive app, or point to your local rclone WebDAV bridge (http://127.0.0.1:8080).",
+            setupHint = "Sync the RemindMe folder with the Proton Drive app, or point to your local rclone WebDAV bridge (http://127.0.0.1:8080).",
             defaultUrlPlaceholder = "http://127.0.0.1:8080",
         ),
         CloudProviderSpec(
@@ -110,7 +110,7 @@ object CloudSyncConstants {
             category = CloudProviderCategory.MAJOR,
             authKind = CloudAuthKind.OAUTH_TOKEN,
             shortDesc = "Direct Google Drive REST v3 API sync to your private appDataFolder.",
-            setupHint = "Sign in with OAuth (when configured) or paste a short-lived Google OAuth 2.0 access token with scope drive.appdata.",
+            setupHint = "",
         ),
         CloudProviderSpec(
             id = CloudProviderId.DROPBOX,
@@ -118,7 +118,7 @@ object CloudSyncConstants {
             category = CloudProviderCategory.MAJOR,
             authKind = CloudAuthKind.OAUTH_TOKEN,
             shortDesc = "Direct Dropbox API v2 sync into /Remindme.",
-            setupHint = "Sign in with OAuth (when configured) or paste a Dropbox OAuth access token with files.content.write and files.content.read scopes.",
+            setupHint = "Sign in or paste a Dropbox access token with files.content.write and files.content.read scopes.",
         ),
         CloudProviderSpec(
             id = CloudProviderId.ONEDRIVE,
@@ -126,7 +126,7 @@ object CloudSyncConstants {
             category = CloudProviderCategory.MAJOR,
             authKind = CloudAuthKind.OAUTH_TOKEN,
             shortDesc = "Direct Microsoft Graph API sync to your OneDrive App Folder.",
-            setupHint = "Sign in with OAuth (when configured) or paste a Microsoft Graph OAuth token with Files.ReadWrite.AppFolder scope.",
+            setupHint = "Sign in or paste a Microsoft Graph token with Files.ReadWrite.AppFolder scope.",
         ),
         CloudProviderSpec(
             id = CloudProviderId.WEBDAV,

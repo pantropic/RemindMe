@@ -21,13 +21,13 @@ Copyright (C) 2026 **pantropic**. Fork of [RemindMe by VishnuSanal](https://gith
 ## Features
 
 - **Reminders & Exact Alarms**: Create, edit, delete (with Undo), and strike off reminders early so the alarm stays silent. Supports preset recurrence patterns (Daily, Weekly, Every 2 Weeks, Monthly, Yearly) and custom intervals, fired via `AlarmManager.setExactAndAllowWhileIdle` with a foreground ringing service, full-screen intent support, and reboot/timezone/time/update rescheduling.
-- **Quick Add**: Large **Add note** and **Add reminder** buttons at the bottom of both tabs.
+- **Quick Add**: **Add note** and **Add reminder** buttons stacked in the bottom corner of both tabs, on the left or right (Settings).
 - **Countdowns**: Reminders due within 24 hours show a live timer in the list.
 - **Keep in Notifications**: Turn this on for a reminder to pin it in your notifications until it is due, snoozed or moved later. Off by default.
 - **Easy Alarm Screen**: One large **Dismiss** button, with snooze choices underneath.
 - **Persistent 30-Minute Heads-Up Alerts**: Upcoming alarms within 30 minutes show an ongoing notification and sticky in-app banner with live countdown, **Mark complete**, **Postpone**, and a **Snooze** menu.
 - **Customizable Snooze Timers**: Edit up to 4 snooze presets in Settings (defaults: 15 min, 30 min, 1 hour, 3 hours; range 1–1440 min).
-- **Full-Screen Notes Workspace**: Keep + Apple Notes style editor with folders (`All notes`, `Pinned`, `Checklists`, `Locked`, `Archive`, `Trash`), persisted Grid/List view toggle, custom labels, rich formatting, interactive checklists with progress bar and indentation, code blocks, numbered lists, PNG sketch pad (< 2 MB), `/` slash commands, and zero-leak `.md` Markdown export.
+- **Full-Screen Notes Workspace**: Keep + Apple Notes style editor with folders (`All notes`, `Pinned`, `Checklists`, `Locked`, `Archive`, `Trash`), persisted List/Grid view toggle (list by default), custom labels, rich formatting, interactive checklists with progress bar and indentation, code blocks, numbered lists, PNG sketch pad (< 2 MB), `/` slash commands, and zero-leak `.md` Markdown export.
 - **Password-Locked Notes**: Lock individual notes with a 6-20 character password using **XChaCha20-Poly1305**, scrypt (N=32768) and **ML-KEM-768** key wrapping. Unlocked notes re-lock when the app leaves the screen. You create the password the first time you lock a note, with a strength bar, and can save a recovery key to Downloads in case you forget it. Anyone who has that key file can open your notes, so keep it somewhere private.
 - **RemindMe folder**: Reminders, notes and locked notes are saved to `RemindMe/remindme.rmdata` in the phone's home folder, in the app's own format. Every copy of RemindMe can open it, so it can be copied or synced between phones. The format keeps other apps from reading it, but the key ships in this public source code, so it is not protection against someone determined; locked notes stay encrypted with their password.
 - **Two-Way Cloud Sync**: Cloud providers hold one authenticated, encrypted file (`remindme-sync.enc.json`). Edits and deletions from every device are merged; concurrent note edits keep a conflict copy. To add a device, type the password you created on the first one. Anyone who gets both the file and the password can read your data. On Google Drive each device writes its own encrypted copy and merges the others.
@@ -73,23 +73,24 @@ All runtime dependencies are AGPL-3.0 compatible and listed in [`THIRD_PARTY_LIC
 - **`RECEIVE_BOOT_COMPLETED`**: Reschedules alarms after reboot, timezone change, time change, or app update.
 - **`VIBRATE` / `WAKE_LOCK`**: Alarm vibration and screen wakeup.
 
-## Optional OAuth 2.0 PKCE Setup (Cloud Sync)
+## Google Drive sign-in
 
-Google Drive, Dropbox, and OneDrive support **both** pasted short-lived bearer tokens (always available) and full **PKCE OAuth 2.0** sign-in via AppAuth. Client IDs are never hardcoded or committed — add them to `local.properties` (gitignored). If a key is left blank, the sign-in button is hidden and only pasted-token entry is shown.
+Tap **Sign in with Google** under Cloud Sync. RemindMe only gets its own hidden folder in your Drive. Whoever builds the app registers it once:
 
-Redirect URI for Dropbox and OneDrive: `com.ak.remindme:/oauth2redirect`. Google uses the reversed client ID, which the build derives from `oauth.google.clientId`; enable custom URI schemes for the Android client.
+1. In Google Cloud Console, enable the **Google Drive API**.
+2. Configure the OAuth consent screen with scope `https://www.googleapis.com/auth/drive.appdata` and publish it.
+3. Create an **OAuth client ID** of type **Android** with package `com.ak.remindme` and the signing key SHA-1. Nothing goes into the code.
 
-1. **Google Drive** (`oauth.google.clientId`)
-   - In Google Cloud Console, enable the **Google Drive API**.
-   - Create an **OAuth client ID** of type **Android** with package name `com.ak.remindme` and your signing key SHA-1.
-   - Configure the OAuth consent screen with scope `https://www.googleapis.com/auth/drive.appdata`.
-   - Paste the client ID into `oauth.google.clientId=` in `local.properties`.
-2. **Dropbox** (`oauth.dropbox.clientId`)
+## Dropbox and OneDrive setup
+
+Both accept a pasted access token, or sign-in when a client ID is set in `local.properties`. Redirect URI: `com.ak.remindme:/oauth2redirect`.
+
+1. **Dropbox** (`oauth.dropbox.clientId`)
    - Create a scoped **App folder** or **Full Dropbox** app in the Dropbox App Console.
    - Enable permissions `files.content.read` and `files.content.write`.
    - Add redirect URI `com.ak.remindme:/oauth2redirect`.
    - Paste the App key into `oauth.dropbox.clientId=` in `local.properties`.
-3. **Microsoft OneDrive** (`oauth.onedrive.clientId`)
+2. **Microsoft OneDrive** (`oauth.onedrive.clientId`)
    - Register an app in Microsoft Entra ID (**Mobile and desktop applications**).
    - Add redirect URI `com.ak.remindme:/oauth2redirect`.
    - Add delegated Microsoft Graph permissions `Files.ReadWrite.AppFolder` and `offline_access`.

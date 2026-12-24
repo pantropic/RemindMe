@@ -42,12 +42,14 @@ import com.ak.remindme.core.model.NoteViewMode
 import com.ak.remindme.core.model.RecurrencePattern
 import com.ak.remindme.core.model.Reminder
 import com.ak.remindme.core.model.ThemeMode
+import com.ak.remindme.core.sync.CloudProviderId
 import com.ak.remindme.core.sync.CloudSyncConfig
 import com.ak.remindme.data.NoteRepository
 import com.ak.remindme.data.ReminderRepository
 import com.ak.remindme.data.SettingsRepository
 import com.ak.remindme.data.VaultStorage
 import com.ak.remindme.data.WidgetRepository
+import com.ak.remindme.sync.GoogleDriveAuth
 import com.ak.remindme.sync.CloudSecretStore
 import com.ak.remindme.ui.screens.ExportConfirmationInfo
 import com.ak.remindme.widget.WidgetRefreshHelper
@@ -274,7 +276,8 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(cloudSecret = secret) }
         val config = _state.value.settings.cloudSyncConfig ?: CloudSyncConfig()
         viewModelScope.launch {
-            OAuthPkceManager.signOut(context, config.provider)
+            if (config.provider == CloudProviderId.GOOGLE_DRIVE) GoogleDriveAuth.unlink(context)
+            else OAuthPkceManager.signOut(context, config.provider)
             CloudSecretStore.save(context, CloudSecretStore.binding(config), secret)
         }
     }
@@ -441,7 +444,7 @@ class RemindMeViewModel(application: Application) : AndroidViewModel(application
                 )
             }
             AppEffects.onUserChange(context)
-            showToast("Note locked with XChaCha20-Poly1305 + ML-KEM-768")
+            showToast("Note locked")
         } catch (e: Exception) {
             showToast("Couldn't lock the note: ${e.message}")
         }

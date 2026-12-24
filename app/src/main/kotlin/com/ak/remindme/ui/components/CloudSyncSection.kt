@@ -94,11 +94,6 @@ fun CloudSyncSection(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Encrypted Cloud Sync", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Two-way sync of one end-to-end encrypted file. Other devices join with your sync password.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = cs.onSurfaceVariant,
-                )
             }
             Spacer(Modifier.width(8.dp))
             Switch(
@@ -108,11 +103,6 @@ fun CloudSyncSection(
         }
 
         if (!config.enabled) {
-            Text(
-                text = "Cloud Sync is off. Your reminders and notes stay strictly local on this device.",
-                style = MaterialTheme.typography.bodySmall,
-                color = cs.onSurfaceVariant,
-            )
             return@Column
         }
 
@@ -144,7 +134,9 @@ fun CloudSyncSection(
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(spec.name, style = MaterialTheme.typography.titleSmall)
-                Text(spec.setupHint, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                if (spec.setupHint.isNotEmpty()) {
+                    Text(spec.setupHint, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                }
 
                 when (spec.authKind) {
                     CloudAuthKind.FOLDER -> {
@@ -212,7 +204,18 @@ fun CloudSyncSection(
                         )
                     }
 
-                    CloudAuthKind.OAUTH_TOKEN -> {
+                    CloudAuthKind.OAUTH_TOKEN -> if (config.provider == CloudProviderId.GOOGLE_DRIVE) {
+                        Button(
+                            onClick = { onStartOAuthSignIn(config.provider) },
+                            shape = CircleShape,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(RemindMeIcons.Cloud, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Sign in with Google")
+                        }
+                        TextButton(onClick = { onSecretChange("") }) { Text("Sign out") }
+                    } else {
                         if (OAuthPkceManager.isOAuthConfigured(config.provider)) {
                             Button(
                                 onClick = { onStartOAuthSignIn(config.provider) },
@@ -221,11 +224,11 @@ fun CloudSyncSection(
                             ) {
                                 Icon(RemindMeIcons.Cloud, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Sign in with ${spec.name} (PKCE)")
+                                Text("Sign in with ${spec.name}")
                             }
                         } else {
                             Text(
-                                text = "Paste a short-lived OAuth 2.0 access token below. (PKCE sign-in appears automatically when a client ID is configured in local.properties.)",
+                                text = "Paste an access token below.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.onSurfaceVariant,
                             )
